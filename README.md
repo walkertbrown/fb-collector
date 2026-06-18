@@ -1,36 +1,126 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# FB Collector
 
-## Getting Started
+A collector community platform for waffles, auctions, direct sales, and a community board that doubles as marketplace advertising.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- Next.js 16 (App Router)
+- Supabase (Auth, Postgres, Storage, Realtime)
+- Tailwind CSS
+
+## Setup
+
+### 1. Create a Supabase project
+
+Use your own Supabase account (this repo is not tied to any connected Cursor MCP project).
+
+1. Go to [supabase.com/dashboard](https://supabase.com/dashboard)
+2. Create a new project
+3. Open **Project Settings → API** and copy:
+   - Project URL
+   - `anon` public key
+
+### 2. Run the database migration
+
+Open **SQL Editor** in Supabase and run the full contents of:
+
+```text
+supabase/migrations/20250618163000_initial_schema.sql
+supabase/migrations/20250618170000_member_verification.sql
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+That creates:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Profiles with social + payment handles
+- Community board posts (including listing promos)
+- Waffles, auctions, direct sales, flags
+- Row Level Security policies
+- `listing-images` storage bucket
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 3. Configure auth (recommended)
 
-## Learn More
+In Supabase **Authentication → URL Configuration**:
 
-To learn more about Next.js, take a look at the following resources:
+- Set **Site URL** to your dev URL, e.g. `http://localhost:3001`
+- Add **Redirect URLs** (include every port you use locally):
+  - `http://localhost:3000/**`
+  - `http://localhost:3001/**`
+  - `http://localhost:3001/auth/callback`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+In **Authentication → Providers → Email**:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- For local dev, consider disabling **Confirm email** so signup goes straight to onboarding
 
-## Deploy on Vercel
+Set the same port in `.env.local`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```env
+NEXT_PUBLIC_SITE_URL=http://localhost:3001
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 4. Environment variables
+
+Copy the example env file and fill in your project values:
+
+```bash
+cp .env.example .env.local
+```
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=https://your-project-ref.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```
+
+Use the **Project URL without a trailing slash** (the app strips one automatically, but best to omit it).
+
+For **manual member verification**:
+
+```env
+ADMIN_EMAILS=you@example.com
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+GMAIL_USER=you@gmail.com
+GMAIL_APP_PASSWORD=your-16-char-app-password
+```
+
+Create a Gmail **App Password** at [Google Account → Security → App passwords](https://myaccount.google.com/apppasswords) (requires 2-Step Verification). Paste it with or without spaces — both work.
+
+Approve pending members at `/admin/verifications`. Approved members receive an email from your Gmail (or a console log if Gmail env vars are not set).
+
+### 5. Run locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000).
+
+## v1 scope
+
+- Auth + manually verified social-linked profiles
+- Community board (discussion + listing promos)
+- Waffles (free to host)
+- Auctions (free to host in v1)
+- Direct sales (free)
+- Off-platform payments + flagging
+
+## v2 (later)
+
+- Token economy (thank-you tokens, purchased tokens, auction host fees)
+
+## Project structure
+
+```text
+src/
+  app/                 Next.js routes
+  components/          Shared UI
+  lib/supabase/        Browser + server Supabase clients
+  types/database.ts    Hand-written DB types for v1 schema
+supabase/
+  migrations/          SQL migrations to run in Supabase
+```
+
+## Notes
+
+- Payments stay off-platform. Hosts display Venmo/PayPal/CashApp on their profile.
+- Use donation language for waffles, not purchase language.
+- After the migration runs, regenerate types anytime with the Supabase CLI if you link the project locally.
