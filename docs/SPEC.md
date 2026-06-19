@@ -564,17 +564,18 @@ docs/SPEC.md           This document
 |---------|--------|-----|-------|
 | Auth (signup/login/logout) | ✅ | ✅ | |
 | Onboarding | ✅ | ✅ | |
-| Manual verification | ✅ | ✅ | Admin page + Gmail email |
+| Manual verification | ✅ | ✅ | Approval + rejection emails; 30-day reapply cooldown |
 | Public profiles | ✅ | ✅ | |
 | Settings | ✅ | ✅ | |
-| Community board | ✅ | ✅ | Listing auto-link not wired |
-| Explore | — | 🔲 | Placeholder page |
-| Waffles | ✅ | 🔲 | Schema + RLS only |
-| Auctions | ✅ | 🔲 | Schema + RLS only |
-| Direct sales | ✅ | 🔲 | Schema + RLS only |
-| Flagging | ✅ | 🔲 | Schema + RLS only |
-| Image uploads | ✅ | 🔲 | Bucket exists; UI not built |
-| Content policy enforcement | Partial | 🔲 | Signature constraints in DB |
+| Community board | ✅ | ✅ | Listing linking via dropdown; "Post to board" on listing pages |
+| Admin post moderation | ✅ | ✅ | Pause (author-fixable) or remove; /admin/posts page |
+| Explore | ✅ | ✅ | Unified feed: board + waffles + auctions + sales |
+| Waffles | ✅ | ✅ | Create, claim spots, draw, AMOE |
+| Auctions | ✅ | ✅ | Multi-lot, bidding, auto-extend; realtime bid updates |
+| Direct sales | ✅ | ✅ | Create, claim, confirm; first-click-wins |
+| Flagging | ✅ | ✅ | Create, dispute, resolve; public visibility |
+| Image uploads | ✅ | ✅ | Supabase Storage; inline preview |
+| Content policy enforcement | Partial | 🔲 | Signature constraints in DB; no admin takedown for listings yet |
 
 **Legend:** ✅ Done · 🔲 Not started · Partial = schema/hooks only
 
