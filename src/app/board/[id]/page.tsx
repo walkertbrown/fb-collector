@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { deleteBoardPost } from "@/app/actions/board";
+import { deleteBoardPost, reactivateBoardPost } from "@/app/actions/board";
 import {
   POST_TYPE_LABELS,
   formatPostDate,
@@ -24,7 +24,7 @@ export default async function BoardPostPage({ params }: BoardPostPageProps) {
 
   const { post } = await getBoardPost(id);
 
-  if (!post) {
+  if (!post || post.moderation_status === "removed") {
     notFound();
   }
 
@@ -32,6 +32,13 @@ export default async function BoardPostPage({ params }: BoardPostPageProps) {
   const isAuthor = user?.id === post.author_id;
   const authorName =
     post.author?.display_name || post.author?.username || "Member";
+
+  const isPaused = post.moderation_status === "paused";
+
+  // Non-authors can't see paused posts
+  if (isPaused && !isAuthor) {
+    notFound();
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -41,6 +48,26 @@ export default async function BoardPostPage({ params }: BoardPostPageProps) {
       >
         ← Back to board
       </Link>
+
+      {isPaused ? (
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">This post has been paused by a moderator.</p>
+          {post.moderation_reason ? (
+            <p className="mt-1">Reason: {post.moderation_reason}</p>
+          ) : null}
+          <p className="mt-2 text-amber-800">
+            Fix the issue described above, then use the button below to reactivate.
+          </p>
+          <form action={reactivateBoardPost.bind(null, post.id)} className="mt-3">
+            <button
+              type="submit"
+              className="rounded-full bg-amber-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-900"
+            >
+              Reactivate post
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <article className="mt-6 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm md:p-8">
         <div className="flex flex-wrap items-center gap-2">
@@ -78,7 +105,7 @@ export default async function BoardPostPage({ params }: BoardPostPageProps) {
           </div>
         ) : null}
 
-        {isAuthor ? (
+        {isAuthor && !isPaused ? (
           <form action={deleteBoardPost.bind(null, post.id)} className="mt-8">
             <button
               type="submit"

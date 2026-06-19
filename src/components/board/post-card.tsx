@@ -34,6 +34,11 @@ export function PostCard({ post }: PostCardProps) {
         >
           {POST_TYPE_LABELS[post.post_type]}
         </span>
+        {post.moderation_status === "paused" ? (
+          <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-800">
+            Paused
+          </span>
+        ) : null}
         <span className="text-xs text-stone-500">
           {formatPostDate(post.created_at)}
         </span>

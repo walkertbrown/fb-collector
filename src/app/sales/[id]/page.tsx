@@ -322,9 +322,27 @@ export default async function SaleDetailPage({
           </div>
         ) : null}
 
-        {/* Seller management panel */}
+        {/* Seller management panel + Share to Board */}
         {isSeller ? (
-          <SellerPanel saleId={sale.id} status={sale.status} />
+          <>
+            <SellerPanel saleId={sale.id} status={sale.status} />
+            {sale.status === "active" ? (
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <p className="text-sm font-medium text-stone-800">
+                  Share on the community board
+                </p>
+                <p className="mt-1 text-xs text-stone-500">
+                  Post it as a For Sale promo so members see it in the feed.
+                </p>
+                <Link
+                  href={`/board/new?type=for_sale&id=${sale.id}`}
+                  className="mt-3 inline-block rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-500 hover:bg-stone-50"
+                >
+                  Post to board
+                </Link>
+              </div>
+            ) : null}
+          </>
         ) : null}
       </div>
     </div>

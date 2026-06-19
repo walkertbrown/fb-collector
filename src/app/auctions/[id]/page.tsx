@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { HostPanel } from "@/components/auctions/host-panel";
-import { LotCard } from "@/components/auctions/lot-card";
+import { RealtimeLots } from "@/components/auctions/realtime-lots";
 import { removeLot } from "@/app/actions/auctions";
 import { SectionHeading } from "@/components/section-heading";
 import { isVerifiedMember } from "@/lib/auth/profile";
@@ -67,7 +67,7 @@ export default async function AuctionDetailPage({
   const canBid = isVerified && !isHost;
   const auctionLive = auction.status === "live";
 
-  // Fetch bid history for each lot.
+  // Fetch initial bid history for each lot
   const lotBids = await Promise.all(
     lots.map(async (lot) => {
       const { bids } = await getLotBids(lot.id);
@@ -208,11 +208,29 @@ export default async function AuctionDetailPage({
         ) : null}
 
         {isHost ? (
-          <HostPanel
-            auctionId={auction.id}
-            status={auction.status}
-            lotCount={lots.length}
-          />
+          <>
+            <HostPanel
+              auctionId={auction.id}
+              status={auction.status}
+              lotCount={lots.length}
+            />
+            {(auction.status === "live" || auction.status === "scheduled") ? (
+              <div className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm">
+                <p className="text-sm font-medium text-stone-800">
+                  Share on the community board
+                </p>
+                <p className="mt-1 text-xs text-stone-500">
+                  Post it as an Auction promo so members see it in the feed.
+                </p>
+                <Link
+                  href={`/board/new?type=auction&id=${auction.id}`}
+                  className="mt-3 inline-block rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-500 hover:bg-stone-50"
+                >
+                  Post to board
+                </Link>
+              </div>
+            ) : null}
+          </>
         ) : null}
 
         {!isVerified && auctionLive ? (
@@ -229,51 +247,15 @@ export default async function AuctionDetailPage({
           </div>
         ) : null}
 
-        <div className="space-y-4">
-          <h2 className="text-lg font-semibold text-stone-900">
-            Lots ({lots.length})
-          </h2>
-          {lots.length > 0 ? (
-            lots.map((lot) => (
-              <div key={lot.id}>
-                <LotCard
-                  lot={lot}
-                  bids={bidsByLot.get(lot.id) ?? []}
-                  canBid={canBid}
-                  isHost={isHost}
-                  auctionLive={auctionLive}
-                />
-                {isHost &&
-                (auction.status === "draft" ||
-                  auction.status === "scheduled") &&
-                lot.status === "pending" ? (
-                  <form
-                    action={removeLot.bind(null, lot.id)}
-                    className="mt-2"
-                  >
-                    <button
-                      type="submit"
-                      className="rounded-full border border-red-200 px-4 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-50"
-                    >
-                      Remove lot
-                    </button>
-                  </form>
-                ) : null}
-              </div>
-            ))
-          ) : (
-            <div className="rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
-              <p className="text-base font-medium text-stone-900">
-                No lots yet
-              </p>
-              <p className="mt-2 text-sm text-stone-600">
-                {isHost
-                  ? "Add lots from the host controls above."
-                  : "The host has not added any lots yet."}
-              </p>
-            </div>
-          )}
-        </div>
+        <RealtimeLots
+          auctionId={auction.id}
+          initialLots={lots}
+          initialBidsByLot={Object.fromEntries(bidsByLot)}
+          canBid={canBid}
+          isHost={isHost}
+          auctionLive={auctionLive}
+          auctionStatus={auction.status}
+        />
       </div>
     </div>
   );

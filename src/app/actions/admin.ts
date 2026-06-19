@@ -7,11 +7,14 @@ import { createAdminClient, isAdminUser } from "@/lib/auth/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getSiteUrl } from "@/lib/auth/site-url";
 import { sendApprovalEmail } from "@/lib/email/send-approval";
+import { sendRejectionEmail } from "@/lib/email/send-rejection";
 
 export type AdminActionState = {
   error?: string;
   success?: string;
 };
+
+const REJECTION_COOLDOWN_DAYS = 30;
 
 async function requireAdmin() {
   const { user, profile } = await getCurrentProfile();
@@ -32,6 +35,11 @@ async function requireAdmin() {
 function redirectWithMessage(type: "success" | "error", message: string): never {
   const param = type === "success" ? "success" : "error";
   redirect(`/admin/verifications?${param}=${encodeURIComponent(message)}`);
+}
+
+function redirectPostsWithMessage(type: "success" | "error", message: string): never {
+  const param = type === "success" ? "success" : "error";
+  redirect(`/admin/posts?${param}=${encodeURIComponent(message)}`);
 }
 
 export async function approveMember(profileId: string) {
@@ -79,6 +87,7 @@ export async function approveMember(profileId: string) {
       verification_status: "approved",
       verified_at: new Date().toISOString(),
       rejection_reason: null,
+      rejected_at: null,
     })
     .eq("id", profileId);
 
@@ -152,11 +161,32 @@ export async function rejectMember(profileId: string, reason: string) {
   }
 
   const admin = createAdminClient();
+
+  const { data: profile, error: fetchError } = await admin
+    .from("profiles")
+    .select("id, username, email, verification_status")
+    .eq("id", profileId)
+    .single();
+
+  if (fetchError || !profile) {
+    redirectWithMessage("error", "Member not found.");
+  }
+
+  if (profile.verification_status !== "pending") {
+    redirectWithMessage("error", "This member is not pending review.");
+  }
+
+  const rejectedAt = new Date();
+  const reapplyDate = new Date(
+    rejectedAt.getTime() + REJECTION_COOLDOWN_DAYS * 24 * 60 * 60 * 1000,
+  );
+
   const { error } = await admin
     .from("profiles")
     .update({
       verification_status: "rejected",
       rejection_reason: trimmedReason,
+      rejected_at: rejectedAt.toISOString(),
       verified_at: null,
     })
     .eq("id", profileId)
@@ -166,9 +196,86 @@ export async function rejectMember(profileId: string, reason: string) {
     redirectWithMessage("error", error.message);
   }
 
+  if (profile.email) {
+    const siteUrl = await getSiteUrl();
+    try {
+      await sendRejectionEmail({
+        to: profile.email,
+        username: profile.username,
+        reason: trimmedReason,
+        reapplyDate,
+        siteUrl,
+      });
+    } catch {
+      // Email failure doesn't block the rejection — member sees reason on next login
+    }
+  }
+
   revalidatePath("/admin/verifications");
-  redirectWithMessage("success", "Member marked for resubmission.");
+  redirectWithMessage("success", `@${profile.username} rejected. Email sent.`);
 }
+
+export async function moderatePost(
+  postId: string,
+  action: "pause" | "remove",
+  reason: string,
+) {
+  const { user } = await requireAdmin();
+
+  const trimmedReason = reason.trim();
+  if (!trimmedReason) {
+    redirectPostsWithMessage("error", "Add a reason so the author understands what to fix.");
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("board_posts")
+    .update({
+      moderation_status: action === "pause" ? "paused" : "removed",
+      moderation_reason: trimmedReason,
+      moderated_at: new Date().toISOString(),
+      moderated_by: user.id,
+    })
+    .eq("id", postId);
+
+  if (error) {
+    redirectPostsWithMessage("error", error.message);
+  }
+
+  revalidatePath("/board");
+  revalidatePath(`/board/${postId}`);
+  revalidatePath("/admin/posts");
+  redirectPostsWithMessage(
+    "success",
+    action === "pause" ? "Post paused. Author can fix and reactivate." : "Post removed.",
+  );
+}
+
+export async function adminReactivatePost(postId: string) {
+  await requireAdmin();
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from("board_posts")
+    .update({
+      moderation_status: "active",
+      moderation_reason: null,
+      moderated_at: null,
+      moderated_by: null,
+    })
+    .eq("id", postId);
+
+  if (error) {
+    redirectPostsWithMessage("error", error.message);
+  }
+
+  revalidatePath("/board");
+  revalidatePath(`/board/${postId}`);
+  revalidatePath("/admin/posts");
+  redirectPostsWithMessage("success", "Post reactivated.");
+}
+
+// Form-bound wrappers
 
 export async function approveMemberAction(profileId: string) {
   await approveMember(profileId);
@@ -182,4 +289,15 @@ export async function rejectMemberAction(formData: FormData) {
   const profileId = String(formData.get("profileId") ?? "");
   const reason = String(formData.get("reason") ?? "");
   await rejectMember(profileId, reason);
+}
+
+export async function moderatePostAction(formData: FormData) {
+  const postId = String(formData.get("postId") ?? "");
+  const action = String(formData.get("action") ?? "") as "pause" | "remove";
+  const reason = String(formData.get("reason") ?? "");
+  await moderatePost(postId, action, reason);
+}
+
+export async function adminReactivatePostAction(postId: string) {
+  await adminReactivatePost(postId);
 }

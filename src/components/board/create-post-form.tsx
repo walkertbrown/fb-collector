@@ -24,8 +24,14 @@ export type ActiveListings = {
   waffles: ListingOption[];
 };
 
+export type PostPreselect = {
+  postType: PostType;
+  listingId: string;
+};
+
 interface CreatePostFormProps {
   activeListings?: ActiveListings;
+  preselect?: PostPreselect;
 }
 
 const initialState: BoardActionState = {};
@@ -65,12 +71,12 @@ function getTypeLabelPlural(postType: PostType): string {
   return "listings";
 }
 
-export function CreatePostForm({ activeListings }: CreatePostFormProps) {
+export function CreatePostForm({ activeListings, preselect }: CreatePostFormProps) {
   const [state, formAction, pending] = useActionState(
     createBoardPost,
     initialState,
   );
-  const [postType, setPostType] = useState<PostType>("discussion");
+  const [postType, setPostType] = useState<PostType>(preselect?.postType ?? "discussion");
 
   const isListingType = listingPostTypes.has(postType);
   const listings = activeListings ? getListingsForType(postType, activeListings) : [];
@@ -84,7 +90,7 @@ export function CreatePostForm({ activeListings }: CreatePostFormProps) {
         <select
           id="post_type"
           name="post_type"
-          defaultValue="discussion"
+          defaultValue={preselect?.postType ?? "discussion"}
           onChange={(e) => setPostType(e.target.value as PostType)}
           className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200"
         >
@@ -106,7 +112,7 @@ export function CreatePostForm({ activeListings }: CreatePostFormProps) {
             <select
               id="linked_listing_id"
               name="linked_listing_id"
-              defaultValue=""
+              defaultValue={preselect?.listingId ?? ""}
               className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200"
             >
               <option value="">No linked listing</option>

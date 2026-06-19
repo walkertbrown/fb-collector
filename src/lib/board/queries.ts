@@ -11,6 +11,7 @@ export async function getBoardPosts(activeType?: PostType) {
   let query = supabase
     .from("board_posts")
     .select("*")
+    .neq("moderation_status", "removed")
     .order("created_at", { ascending: false })
     .limit(50);
 

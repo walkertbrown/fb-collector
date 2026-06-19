@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
+import { createAdminClient } from "@/lib/auth/admin";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -121,4 +122,45 @@ export async function deleteBoardPost(postId: string) {
 
   revalidatePath("/board");
   redirect("/board");
+}
+
+export async function reactivateBoardPost(postId: string) {
+  const { user } = await getCurrentProfile();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  // Verify ownership using user session
+  const supabase = await createClient();
+  const { data: post } = await supabase
+    .from("board_posts")
+    .select("author_id, moderation_status")
+    .eq("id", postId)
+    .single();
+
+  if (!post || post.author_id !== user.id) {
+    redirect("/board");
+  }
+
+  // Only paused posts can be reactivated by the author
+  if (post.moderation_status !== "paused") {
+    redirect(`/board/${postId}`);
+  }
+
+  // Use admin client to clear moderation fields (user client can't write moderation_status)
+  const admin = createAdminClient();
+  await admin
+    .from("board_posts")
+    .update({
+      moderation_status: "active",
+      moderation_reason: null,
+      moderated_at: null,
+      moderated_by: null,
+    })
+    .eq("id", postId);
+
+  revalidatePath(`/board/${postId}`);
+  revalidatePath("/board");
+  redirect(`/board/${postId}`);
 }

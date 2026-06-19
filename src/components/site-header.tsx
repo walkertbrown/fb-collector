@@ -41,12 +41,20 @@ export async function SiteHeader() {
           {!configured ? (
             <span className="text-amber-700">Setup required</span>
           ) : isAdmin ? (
-            <Link
-              href="/admin/verifications"
-              className="hidden rounded-full px-3 py-1.5 text-stone-600 transition-colors hover:text-stone-900 sm:inline"
-            >
-              Admin
-            </Link>
+            <>
+              <Link
+                href="/admin/verifications"
+                className="hidden rounded-full px-3 py-1.5 text-stone-600 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Members
+              </Link>
+              <Link
+                href="/admin/posts"
+                className="hidden rounded-full px-3 py-1.5 text-stone-600 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Posts
+              </Link>
+            </>
           ) : null}
           {user && profile ? (
             <>

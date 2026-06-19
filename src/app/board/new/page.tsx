@@ -8,8 +8,17 @@ import { getCurrentProfile } from "@/lib/auth/session";
 import { getMyAuctions } from "@/lib/auctions/queries";
 import { getMySales } from "@/lib/sales/queries";
 import { getMyWaffles } from "@/lib/waffles/queries";
+import type { PostType } from "@/types/database";
 
-export default async function NewBoardPostPage() {
+interface NewBoardPostPageProps {
+  searchParams: Promise<{ type?: string; id?: string }>;
+}
+
+const VALID_LISTING_TYPES = new Set<PostType>(["for_sale", "auction", "waffle"]);
+
+export default async function NewBoardPostPage({
+  searchParams,
+}: NewBoardPostPageProps) {
   const { user, profile } = await getCurrentProfile();
 
   if (!user) {
@@ -19,6 +28,13 @@ export default async function NewBoardPostPage() {
   if (!profile || !isProfileComplete(profile)) {
     redirect("/onboarding");
   }
+
+  const { type, id } = await searchParams;
+
+  const preselect =
+    type && id && VALID_LISTING_TYPES.has(type as PostType)
+      ? { postType: type as PostType, listingId: id }
+      : undefined;
 
   const [salesResult, auctionsResult, wafflesResult] = await Promise.all([
     getMySales(user.id),
@@ -46,7 +62,7 @@ export default async function NewBoardPostPage() {
         description="Share with the community or advertise something you are selling."
       />
       <div className="mt-8 rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-        <CreatePostForm activeListings={activeListings} />
+        <CreatePostForm activeListings={activeListings} preselect={preselect} />
       </div>
       <p className="mt-6 text-center text-sm text-stone-600">
         <Link href="/board" className="font-medium text-stone-900 underline">

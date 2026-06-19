@@ -155,9 +155,26 @@ export async function completeProfile(
 
   const { data: existingProfile } = await supabase
     .from("profiles")
-    .select("verification_status")
+    .select("verification_status, rejected_at")
     .eq("id", user.id)
     .single();
+
+  if (
+    existingProfile?.verification_status === "rejected" &&
+    existingProfile?.rejected_at
+  ) {
+    const rejectedAt = new Date(existingProfile.rejected_at);
+    const cooldownEnd = new Date(rejectedAt.getTime() + 30 * 24 * 60 * 60 * 1000);
+    if (new Date() < cooldownEnd) {
+      return {
+        error: `You can reapply on ${cooldownEnd.toLocaleDateString("en-US", {
+          month: "long",
+          day: "numeric",
+          year: "numeric",
+        })}.`,
+      };
+    }
+  }
 
   const updatePayload = {
     username,

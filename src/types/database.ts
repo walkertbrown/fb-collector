@@ -74,6 +74,7 @@ export interface Database {
           verification_status: VerificationStatus;
           verified_at: string | null;
           rejection_reason: string | null;
+          rejected_at: string | null;
           is_admin: boolean;
           created_at: string;
           updated_at: string;
@@ -95,6 +96,7 @@ export interface Database {
           verification_status?: VerificationStatus;
           verified_at?: string | null;
           rejection_reason?: string | null;
+          rejected_at?: string | null;
           is_admin?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -116,6 +118,7 @@ export interface Database {
           verification_status?: VerificationStatus;
           verified_at?: string | null;
           rejection_reason?: string | null;
+          rejected_at?: string | null;
           is_admin?: boolean;
           created_at?: string;
           updated_at?: string;
@@ -132,6 +135,10 @@ export interface Database {
           linked_listing_kind: ListingKind | null;
           linked_listing_id: string | null;
           is_pinned: boolean;
+          moderation_status: "active" | "paused" | "removed";
+          moderation_reason: string | null;
+          moderated_at: string | null;
+          moderated_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -144,6 +151,10 @@ export interface Database {
           linked_listing_kind?: ListingKind | null;
           linked_listing_id?: string | null;
           is_pinned?: boolean;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -156,6 +167,10 @@ export interface Database {
           linked_listing_kind?: ListingKind | null;
           linked_listing_id?: string | null;
           is_pinned?: boolean;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
