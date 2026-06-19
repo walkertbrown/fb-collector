@@ -545,3 +545,4 @@ export type BoardPost = Database["public"]["Tables"]["board_posts"]["Row"];
 export type Waffle = Database["public"]["Tables"]["waffles"]["Row"];
 export type Auction = Database["public"]["Tables"]["auctions"]["Row"];
 export type Sale = Database["public"]["Tables"]["sales"]["Row"];
+export type Flag = Database["public"]["Tables"]["flags"]["Row"];

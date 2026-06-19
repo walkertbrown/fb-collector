@@ -6,9 +6,16 @@ import {
   isListingPostType,
 } from "@/lib/board/constants";
 import type { BoardPostWithAuthor } from "@/lib/board/queries";
+import type { ListingKind } from "@/types/database";
 
 interface PostCardProps {
   post: BoardPostWithAuthor;
+}
+
+function listingHref(kind: ListingKind, id: string): string {
+  if (kind === "waffle") return `/waffles/${id}`;
+  if (kind === "auction") return `/auctions/${id}`;
+  return `/sales/${id}`;
 }
 
 export function PostCard({ post }: PostCardProps) {
@@ -51,12 +58,22 @@ export function PostCard({ post }: PostCardProps) {
         >
           {authorName}
         </Link>
-        <Link
-          href={`/board/${post.id}`}
-          className="text-stone-500 transition-colors hover:text-stone-900"
-        >
-          Read more
-        </Link>
+        <div className="flex items-center gap-3">
+          {post.linked_listing_kind && post.linked_listing_id ? (
+            <Link
+              href={listingHref(post.linked_listing_kind, post.linked_listing_id)}
+              className="font-medium text-amber-700 transition-colors hover:text-amber-900"
+            >
+              View listing &rarr;
+            </Link>
+          ) : null}
+          <Link
+            href={`/board/${post.id}`}
+            className="text-stone-500 transition-colors hover:text-stone-900"
+          >
+            Read more
+          </Link>
+        </div>
       </div>
     </article>
   );

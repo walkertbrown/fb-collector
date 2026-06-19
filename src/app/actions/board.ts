@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { isProfileComplete } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import type { PostType } from "@/types/database";
+import type { ListingKind, PostType } from "@/types/database";
 
 export type BoardActionState = {
   error?: string;
@@ -20,6 +20,15 @@ const validPostTypes: PostType[] = [
   "auction",
   "waffle",
 ];
+
+const listingPostTypeToKind: Partial<Record<PostType, ListingKind>> = {
+  for_sale: "sale",
+  auction: "auction",
+  waffle: "waffle",
+};
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function getString(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -55,6 +64,19 @@ export async function createBoardPost(
     return { error: "Post body must be 5000 characters or fewer." };
   }
 
+  const expectedKind = listingPostTypeToKind[postType] ?? null;
+  const rawListingId = getString(formData, "linked_listing_id");
+  let linked_listing_kind: ListingKind | null = null;
+  let linked_listing_id: string | null = null;
+
+  if (expectedKind && rawListingId) {
+    if (!UUID_RE.test(rawListingId)) {
+      return { error: "Invalid listing ID." };
+    }
+    linked_listing_kind = expectedKind;
+    linked_listing_id = rawListingId;
+  }
+
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("board_posts")
@@ -63,6 +85,8 @@ export async function createBoardPost(
       post_type: postType,
       title,
       body,
+      linked_listing_kind,
+      linked_listing_id,
     })
     .select("id")
     .single();

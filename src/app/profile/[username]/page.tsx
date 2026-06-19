@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { FlagCard } from "@/components/flags/flag-card";
 import { SectionHeading } from "@/components/section-heading";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { getFlagsForUser } from "@/lib/flags/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -30,6 +32,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 
   const { user: currentUser } = await getCurrentProfile();
   const isOwnProfile = currentUser?.id === profile.id;
+  const isLoggedIn = Boolean(currentUser);
 
   const socials = [
     { label: "Facebook", value: profile.facebook_handle },
@@ -41,6 +44,8 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
     { label: "PayPal", value: profile.paypal_handle },
     { label: "Cash App", value: profile.cashapp_handle },
   ].filter((item) => item.value);
+
+  const { flags } = await getFlagsForUser(profile.id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -86,17 +91,42 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
           </div>
         ) : null}
 
-        {isOwnProfile ? (
-          <div className="flex flex-wrap gap-3 pt-2">
+        <div className="flex flex-wrap gap-3 pt-2">
+          {isOwnProfile ? (
             <Link
               href="/settings"
               className="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900"
             >
               Edit profile
             </Link>
-          </div>
-        ) : null}
+          ) : null}
+
+          {isLoggedIn && !isOwnProfile ? (
+            <Link
+              href={`/flags/new?user=${profile.username}`}
+              className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:border-red-300 hover:text-red-800"
+            >
+              Flag this user
+            </Link>
+          ) : null}
+        </div>
       </div>
+
+      {flags.length > 0 ? (
+        <div className="mt-8">
+          <div className="mb-4 flex items-center gap-2">
+            <h2 className="text-sm font-semibold text-stone-900">Flags</h2>
+            <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
+              {flags.length}
+            </span>
+          </div>
+          <div className="space-y-3">
+            {flags.map((flag) => (
+              <FlagCard key={flag.id} flag={flag} />
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
