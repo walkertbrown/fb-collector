@@ -40,6 +40,7 @@ export type AuctionLotWithWinner = {
   winner_id: string | null;
   winning_bid: number | null;
   status: AuctionLotStatus;
+  reserve_offer_bidder_id: string | null;
   created_at: string;
   updated_at: string;
   winner: Pick<Profile, "username"> | null;
@@ -57,14 +58,20 @@ export type AuctionBidWithBidder = {
 const HOST_FIELDS =
   "username, display_name, venmo_handle, paypal_handle, cashapp_handle";
 
-export async function getLiveAndScheduledAuctions() {
+export async function getLiveAndScheduledAuctions(category?: string) {
   const supabase = await createClient();
 
-  const { data: auctions, error } = await supabase
+  let query = supabase
     .from("auctions")
     .select("*")
     .in("status", ["scheduled", "live"])
-    .eq("moderation_status", "active")
+    .eq("moderation_status", "active");
+
+  if (category) {
+    query = query.eq("category", category);
+  }
+
+  const { data: auctions, error } = await query
     .order("starts_at", { ascending: true, nullsFirst: false })
     .limit(50);
 

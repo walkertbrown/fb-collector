@@ -34,6 +34,7 @@ export async function createAuction(
   const title = getString(formData, "title");
   const description = getString(formData, "description");
   const closeType = getString(formData, "close_type") as AuctionCloseType;
+  const category = getString(formData, "category") || null;
 
   if (title.length < 3) {
     return { error: "Title must be at least 3 characters." };
@@ -74,6 +75,7 @@ export async function createAuction(
       extend_window_minutes: extendWindowMinutes,
       extend_by_minutes: extendByMinutes,
       payment_window_hours: paymentWindowHours,
+      category,
       status: "draft",
     })
     .select("id")
@@ -135,7 +137,6 @@ export async function addLot(
   const signatureAuthCompany = getString(formData, "signature_auth_company");
   const signatureCertNumber = getString(formData, "signature_cert_number");
 
-  // DB constraint: has_signature && signature_verified requires company + cert.
   if (hasSignature && signatureVerified) {
     if (!signatureAuthCompany || !signatureCertNumber) {
       return {
@@ -167,7 +168,6 @@ export async function addLot(
     }
   }
 
-  // Auto-increment lot_number to next available.
   const { data: lastLot } = await supabase
     .from("auction_lots")
     .select("lot_number")
@@ -301,7 +301,6 @@ export async function goLive(auctionId: string) {
     })
     .eq("id", auctionId);
 
-  // Mark all pending lots live.
   await supabase
     .from("auction_lots")
     .update({ status: "live" })
@@ -366,7 +365,6 @@ export async function placeBid(lotId: string, amount: number) {
   const startingBid = Number(lot.starting_bid);
   const increment = Number(lot.bid_increment);
 
-  // First bid must meet starting bid; subsequent must exceed current + increment.
   const minBid = currentBid > 0 ? currentBid + increment : startingBid;
 
   if (amount < minBid) {
@@ -390,7 +388,6 @@ export async function placeBid(lotId: string, amount: number) {
     .update({ current_bid: amount })
     .eq("id", lotId);
 
-  // Auto-extend: bid within extend window of ends_at extends the auction.
   if (auction.close_type === "auto_extend" && auction.ends_at) {
     const endsAt = new Date(auction.ends_at);
     const windowMs = auction.extend_window_minutes * 60 * 1000;
@@ -419,7 +416,7 @@ export async function closeLot(lotId: string) {
   const supabase = await createClient();
   const { data: lot } = await supabase
     .from("auction_lots")
-    .select("auction_id, status, current_bid, auctions(host_id)")
+    .select("auction_id, status, current_bid, reserve_price, auctions(host_id)")
     .eq("id", lotId)
     .single();
 
@@ -429,7 +426,6 @@ export async function closeLot(lotId: string) {
     redirect(`/auctions/${lot?.auction_id ?? ""}`);
   }
 
-  // Find the highest bid for this lot, if any.
   const { data: topBid } = await supabase
     .from("auction_bids")
     .select("bidder_id, amount")
@@ -439,20 +435,92 @@ export async function closeLot(lotId: string) {
     .maybeSingle();
 
   if (topBid) {
-    await supabase
-      .from("auction_lots")
-      .update({
-        status: "sold",
-        winner_id: topBid.bidder_id,
-        winning_bid: topBid.amount,
-      })
-      .eq("id", lotId);
+    const reservePrice = lot.reserve_price ? Number(lot.reserve_price) : null;
+    if (reservePrice !== null && topBid.amount < reservePrice) {
+      await supabase
+        .from("auction_lots")
+        .update({
+          status: "reserve_not_met",
+          reserve_offer_bidder_id: topBid.bidder_id,
+        })
+        .eq("id", lotId);
+    } else {
+      await supabase
+        .from("auction_lots")
+        .update({
+          status: "sold",
+          winner_id: topBid.bidder_id,
+          winning_bid: topBid.amount,
+        })
+        .eq("id", lotId);
+    }
   } else {
     await supabase
       .from("auction_lots")
       .update({ status: "unsold" })
       .eq("id", lotId);
   }
+
+  revalidatePath(`/auctions/${lot.auction_id}`);
+  redirect(`/auctions/${lot.auction_id}`);
+}
+
+export async function matchReserve(lotId: string) {
+  const { user } = await getCurrentProfile();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: lot } = await supabase
+    .from("auction_lots")
+    .select("auction_id, status, reserve_price, reserve_offer_bidder_id")
+    .eq("id", lotId)
+    .single();
+
+  if (
+    !lot ||
+    lot.status !== "reserve_not_met" ||
+    lot.reserve_offer_bidder_id !== user.id
+  ) {
+    redirect(`/auctions/${lot?.auction_id ?? ""}`);
+  }
+
+  await supabase
+    .from("auction_lots")
+    .update({
+      status: "sold",
+      winner_id: user.id,
+      winning_bid: Number(lot.reserve_price),
+      reserve_offer_bidder_id: null,
+    })
+    .eq("id", lotId);
+
+  revalidatePath(`/auctions/${lot.auction_id}`);
+  redirect(`/auctions/${lot.auction_id}`);
+}
+
+export async function declineReserve(lotId: string) {
+  const { user } = await getCurrentProfile();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: lot } = await supabase
+    .from("auction_lots")
+    .select("auction_id, status, reserve_offer_bidder_id")
+    .eq("id", lotId)
+    .single();
+
+  if (
+    !lot ||
+    lot.status !== "reserve_not_met" ||
+    lot.reserve_offer_bidder_id !== user.id
+  ) {
+    redirect(`/auctions/${lot?.auction_id ?? ""}`);
+  }
+
+  await supabase
+    .from("auction_lots")
+    .update({ status: "unsold", reserve_offer_bidder_id: null })
+    .eq("id", lotId);
 
   revalidatePath(`/auctions/${lot.auction_id}`);
   redirect(`/auctions/${lot.auction_id}`);
@@ -480,10 +548,9 @@ export async function closeAuction(auctionId: string) {
     redirect(`/auctions/${auctionId}`);
   }
 
-  // Close any remaining live lots: sold if bids exist, otherwise unsold.
   const { data: liveLots } = await supabase
     .from("auction_lots")
-    .select("id")
+    .select("id, reserve_price")
     .eq("auction_id", auctionId)
     .eq("status", "live");
 
@@ -497,14 +564,25 @@ export async function closeAuction(auctionId: string) {
       .maybeSingle();
 
     if (topBid) {
-      await supabase
-        .from("auction_lots")
-        .update({
-          status: "sold",
-          winner_id: topBid.bidder_id,
-          winning_bid: topBid.amount,
-        })
-        .eq("id", lot.id);
+      const reservePrice = lot.reserve_price ? Number(lot.reserve_price) : null;
+      if (reservePrice !== null && topBid.amount < reservePrice) {
+        await supabase
+          .from("auction_lots")
+          .update({
+            status: "reserve_not_met",
+            reserve_offer_bidder_id: topBid.bidder_id,
+          })
+          .eq("id", lot.id);
+      } else {
+        await supabase
+          .from("auction_lots")
+          .update({
+            status: "sold",
+            winner_id: topBid.bidder_id,
+            winning_bid: topBid.amount,
+          })
+          .eq("id", lot.id);
+      }
     } else {
       await supabase
         .from("auction_lots")
@@ -524,9 +602,6 @@ export async function closeAuction(auctionId: string) {
 }
 
 export async function markLotPaymentReceived(lotId: string) {
-  // No dedicated payment-confirmation field exists on auction_lots in v1.
-  // The payment_window_hours value is informational; this is a no-op hook
-  // kept for forward compatibility and host-facing UI parity.
   const { user } = await getCurrentProfile();
 
   if (!user) {

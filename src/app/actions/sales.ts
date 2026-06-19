@@ -42,6 +42,7 @@ export async function createSale(
   const signatureAuthCompany = getString(formData, "signature_auth_company");
   const signatureCertNumber = getString(formData, "signature_cert_number");
   const paymentWindowRaw = getString(formData, "payment_window_hours");
+  const category = getString(formData, "category") || null;
 
   if (title.length < 3) {
     return { error: "Title must be at least 3 characters." };
@@ -87,6 +88,7 @@ export async function createSale(
       signature_auth_company: hasSignature ? signatureAuthCompany || null : null,
       signature_cert_number: hasSignature ? signatureCertNumber || null : null,
       payment_window_hours: paymentWindowHours,
+      category,
       status: "active",
     })
     .select("id")

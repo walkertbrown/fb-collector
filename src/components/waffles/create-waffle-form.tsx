@@ -10,6 +10,7 @@ import {
   TextAreaField,
 } from "@/components/ui/form-field";
 import { ImageUpload } from "@/components/ui/image-upload";
+import { CATEGORIES } from "@/lib/listings/categories";
 
 const initialState: WaffleActionState = {};
 
@@ -65,6 +66,23 @@ export function CreateWaffleForm({ userId }: { userId: string }) {
           placeholder="20"
           helpText="Number of spots available."
         />
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="category" className="block text-sm font-medium text-stone-800">
+          Category (optional)
+        </label>
+        <select
+          id="category"
+          name="category"
+          defaultValue=""
+          className="w-full rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm text-stone-900 outline-none transition focus:border-stone-500 focus:ring-2 focus:ring-stone-200"
+        >
+          <option value="">All categories</option>
+          {CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>{cat}</option>
+          ))}
+        </select>
       </div>
 
       <FormField

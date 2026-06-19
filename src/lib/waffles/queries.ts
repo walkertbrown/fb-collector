@@ -23,14 +23,20 @@ export type WaffleSpotWithClaimant = {
   claimant: Pick<Profile, "username"> | null;
 };
 
-export async function getOpenWaffles() {
+export async function getOpenWaffles(category?: string) {
   const supabase = await createClient();
 
-  const { data: waffles, error } = await supabase
+  let query = supabase
     .from("waffles")
     .select("*")
     .eq("status", "open")
-    .eq("moderation_status", "active")
+    .eq("moderation_status", "active");
+
+  if (category) {
+    query = query.eq("category", category);
+  }
+
+  const { data: waffles, error } = await query
     .order("created_at", { ascending: false })
     .limit(50);
 

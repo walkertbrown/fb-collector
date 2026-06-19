@@ -279,6 +279,7 @@ export default async function AuctionDetailPage({
           isHost={isHost}
           auctionLive={auctionLive}
           auctionStatus={auction.status}
+          currentUserId={user?.id}
         />
       </div>
     </div>

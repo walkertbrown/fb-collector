@@ -33,6 +33,7 @@ export async function createWaffle(
   const totalSpotsRaw = getString(formData, "total_spots");
   const endsAt = getString(formData, "ends_at");
   const amoeEnabled = formData.get("amoe_enabled") !== "false";
+  const category = getString(formData, "category") || null;
 
   if (title.length < 3) {
     return { error: "Title must be at least 3 characters." };
@@ -64,6 +65,7 @@ export async function createWaffle(
       total_spots: totalSpots,
       ends_at: endsAt || null,
       amoe_enabled: amoeEnabled,
+      category,
       status: "draft",
     })
     .select("id")

@@ -19,14 +19,20 @@ export type SaleWithSellerAndBuyer = Sale & {
   buyer: Pick<Profile, "username"> | null;
 };
 
-export async function getActiveSales() {
+export async function getActiveSales(category?: string) {
   const supabase = await createClient();
 
-  const { data: sales, error } = await supabase
+  let query = supabase
     .from("sales")
     .select("*")
     .eq("status", "active" as SaleStatus)
-    .eq("moderation_status", "active")
+    .eq("moderation_status", "active");
+
+  if (category) {
+    query = query.eq("category", category);
+  }
+
+  const { data: sales, error } = await query
     .order("created_at", { ascending: false })
     .limit(50);
 

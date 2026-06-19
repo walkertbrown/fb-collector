@@ -39,7 +39,8 @@ export type AuctionLotStatus =
   | "live"
   | "sold"
   | "unsold"
-  | "cancelled";
+  | "cancelled"
+  | "reserve_not_met";
 
 export type SaleStatus = "active" | "pending_payment" | "sold" | "cancelled";
 
@@ -176,6 +177,36 @@ export interface Database {
         };
         Relationships: [];
       };
+      messages: {
+        Row: {
+          id: string;
+          sender_id: string;
+          recipient_id: string;
+          body: string | null;
+          image_url: string | null;
+          read_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          sender_id: string;
+          recipient_id: string;
+          body?: string | null;
+          image_url?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          sender_id?: string;
+          recipient_id?: string;
+          body?: string | null;
+          image_url?: string | null;
+          read_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
       waffles: {
         Row: {
           id: string;
@@ -193,6 +224,7 @@ export interface Database {
           draw_hash: string | null;
           winning_spot_id: string | null;
           drawn_at: string | null;
+          category: string | null;
           moderation_status: "active" | "paused" | "removed";
           moderation_reason: string | null;
           moderated_at: string | null;
@@ -216,6 +248,7 @@ export interface Database {
           draw_hash?: string | null;
           winning_spot_id?: string | null;
           drawn_at?: string | null;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -239,6 +272,7 @@ export interface Database {
           draw_hash?: string | null;
           winning_spot_id?: string | null;
           drawn_at?: string | null;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -298,6 +332,7 @@ export interface Database {
           extend_by_minutes: number;
           payment_window_hours: number;
           host_fee_paid: boolean;
+          category: string | null;
           moderation_status: "active" | "paused" | "removed";
           moderation_reason: string | null;
           moderated_at: string | null;
@@ -318,6 +353,7 @@ export interface Database {
           extend_by_minutes?: number;
           payment_window_hours?: number;
           host_fee_paid?: boolean;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -338,6 +374,7 @@ export interface Database {
           extend_by_minutes?: number;
           payment_window_hours?: number;
           host_fee_paid?: boolean;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -369,6 +406,7 @@ export interface Database {
           winner_id: string | null;
           winning_bid: number | null;
           status: AuctionLotStatus;
+          reserve_offer_bidder_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -393,6 +431,7 @@ export interface Database {
           winner_id?: string | null;
           winning_bid?: number | null;
           status?: AuctionLotStatus;
+          reserve_offer_bidder_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -417,6 +456,7 @@ export interface Database {
           winner_id?: string | null;
           winning_bid?: number | null;
           status?: AuctionLotStatus;
+          reserve_offer_bidder_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -465,6 +505,7 @@ export interface Database {
           buyer_id: string | null;
           payment_window_hours: number;
           sold_at: string | null;
+          category: string | null;
           moderation_status: "active" | "paused" | "removed";
           moderation_reason: string | null;
           moderated_at: string | null;
@@ -490,6 +531,7 @@ export interface Database {
           buyer_id?: string | null;
           payment_window_hours?: number;
           sold_at?: string | null;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -515,6 +557,7 @@ export interface Database {
           buyer_id?: string | null;
           payment_window_hours?: number;
           sold_at?: string | null;
+          category?: string | null;
           moderation_status?: "active" | "paused" | "removed";
           moderation_reason?: string | null;
           moderated_at?: string | null;
@@ -593,6 +636,7 @@ export interface Database {
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type BoardPost = Database["public"]["Tables"]["board_posts"]["Row"];
+export type Message = Database["public"]["Tables"]["messages"]["Row"];
 export type Waffle = Database["public"]["Tables"]["waffles"]["Row"];
 export type Auction = Database["public"]["Tables"]["auctions"]["Row"];
 export type Sale = Database["public"]["Tables"]["sales"]["Row"];

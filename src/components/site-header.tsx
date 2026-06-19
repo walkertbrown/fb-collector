@@ -3,6 +3,7 @@ import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
 import { isAdminUser } from "@/lib/auth/admin";
 import { getCurrentProfile } from "@/lib/auth/session";
+import { getUnreadCount } from "@/lib/messages/queries";
 
 const navItems = [
   { href: "/explore", label: "Explore" },
@@ -16,6 +17,7 @@ export async function SiteHeader() {
   const { user, profile, configured } = await getCurrentProfile();
   const isAdmin =
     user && (await isAdminUser(user.id, user.email));
+  const unreadCount = user ? await getUnreadCount(user.id) : 0;
 
   return (
     <header className="border-b border-stone-200 bg-white/90 backdrop-blur">
@@ -36,6 +38,19 @@ export async function SiteHeader() {
               {item.label}
             </Link>
           ))}
+          {user ? (
+            <Link
+              href="/messages"
+              className="relative transition-colors hover:text-stone-900"
+            >
+              Messages
+              {unreadCount > 0 ? (
+                <span className="absolute -right-3 -top-2 flex h-4 w-4 items-center justify-center rounded-full bg-stone-900 text-[10px] font-bold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              ) : null}
+            </Link>
+          ) : null}
         </nav>
         <div className="flex items-center gap-3 text-sm">
           {!configured ? (

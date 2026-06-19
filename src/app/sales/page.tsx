@@ -6,8 +6,13 @@ import { isVerifiedMember } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getActiveSales } from "@/lib/sales/queries";
+import { CATEGORIES } from "@/lib/listings/categories";
 
-export default async function SalesPage() {
+interface SalesPageProps {
+  searchParams: Promise<{ category?: string }>;
+}
+
+export default async function SalesPage({ searchParams }: SalesPageProps) {
   if (!isSupabaseConfigured()) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-10">
@@ -20,7 +25,8 @@ export default async function SalesPage() {
     );
   }
 
-  const { sales, error } = await getActiveSales();
+  const { category } = await searchParams;
+  const { sales, error } = await getActiveSales(category);
   const { user, profile } = await getCurrentProfile();
   const canSell = Boolean(user && profile && isVerifiedMember(profile));
 
@@ -49,6 +55,32 @@ export default async function SalesPage() {
         )}
       </div>
 
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link
+          href="/sales"
+          className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            !category
+              ? "bg-stone-900 text-white"
+              : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900"
+          }`}
+        >
+          All
+        </Link>
+        {CATEGORIES.map((cat) => (
+          <Link
+            key={cat}
+            href={`/sales?category=${encodeURIComponent(cat)}`}
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              category === cat
+                ? "bg-stone-900 text-white"
+                : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900"
+            }`}
+          >
+            {cat}
+          </Link>
+        ))}
+      </div>
+
       {error ? (
         <p className="mt-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           Could not load listings: {error.message}
@@ -61,7 +93,7 @@ export default async function SalesPage() {
         ) : (
           <div className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
             <p className="text-base font-medium text-stone-900">
-              No active listings right now
+              No active listings{category ? ` in ${category}` : ""} right now
             </p>
             <p className="mt-2 text-sm text-stone-600">
               Check back soon, or list your own item.

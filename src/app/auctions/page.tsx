@@ -6,8 +6,13 @@ import { isVerifiedMember } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getLiveAndScheduledAuctions } from "@/lib/auctions/queries";
+import { CATEGORIES } from "@/lib/listings/categories";
 
-export default async function AuctionsPage() {
+interface AuctionsPageProps {
+  searchParams: Promise<{ category?: string }>;
+}
+
+export default async function AuctionsPage({ searchParams }: AuctionsPageProps) {
   if (!isSupabaseConfigured()) {
     return (
       <div className="mx-auto max-w-6xl px-4 py-10">
@@ -20,7 +25,8 @@ export default async function AuctionsPage() {
     );
   }
 
-  const { auctions, error } = await getLiveAndScheduledAuctions();
+  const { category } = await searchParams;
+  const { auctions, error } = await getLiveAndScheduledAuctions(category);
   const { user, profile } = await getCurrentProfile();
   const canHost = Boolean(user && profile && isVerifiedMember(profile));
 
@@ -49,6 +55,32 @@ export default async function AuctionsPage() {
         )}
       </div>
 
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link
+          href="/auctions"
+          className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            !category
+              ? "bg-stone-900 text-white"
+              : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900"
+          }`}
+        >
+          All
+        </Link>
+        {CATEGORIES.map((cat) => (
+          <Link
+            key={cat}
+            href={`/auctions?category=${encodeURIComponent(cat)}`}
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              category === cat
+                ? "bg-stone-900 text-white"
+                : "border border-stone-300 text-stone-700 hover:border-stone-400 hover:text-stone-900"
+            }`}
+          >
+            {cat}
+          </Link>
+        ))}
+      </div>
+
       {error ? (
         <p className="mt-8 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           Could not load auctions: {error.message}
@@ -63,7 +95,7 @@ export default async function AuctionsPage() {
         ) : (
           <div className="col-span-full rounded-2xl border border-dashed border-stone-300 bg-white px-6 py-12 text-center">
             <p className="text-base font-medium text-stone-900">
-              No live or scheduled auctions right now
+              No live or scheduled auctions{category ? ` in ${category}` : ""} right now
             </p>
             <p className="mt-2 text-sm text-stone-600">
               Check back soon, or host your own.

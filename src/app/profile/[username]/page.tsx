@@ -103,6 +103,15 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
 
           {isLoggedIn && !isOwnProfile ? (
             <Link
+              href={`/messages/${profile.id}`}
+              className="rounded-full border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:border-stone-400 hover:text-stone-900"
+            >
+              Send message
+            </Link>
+          ) : null}
+
+          {isLoggedIn && !isOwnProfile ? (
+            <Link
               href={`/flags/new?user=${profile.username}`}
               className="rounded-full border border-red-200 px-4 py-2 text-sm font-medium text-red-600 transition-colors hover:border-red-300 hover:text-red-800"
             >

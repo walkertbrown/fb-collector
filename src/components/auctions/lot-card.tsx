@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 
-import { placeBid, closeLot } from "@/app/actions/auctions";
+import { placeBid, closeLot, matchReserve, declineReserve } from "@/app/actions/auctions";
 import type {
   AuctionLotWithWinner,
   AuctionBidWithBidder,
@@ -14,6 +14,7 @@ interface LotCardProps {
   canBid: boolean;
   isHost: boolean;
   auctionLive: boolean;
+  currentUserId?: string;
 }
 
 const LOT_STATUS_BADGE: Record<string, string> = {
@@ -22,6 +23,7 @@ const LOT_STATUS_BADGE: Record<string, string> = {
   sold: "bg-green-100 text-green-900",
   unsold: "bg-stone-200 text-stone-700",
   cancelled: "bg-red-100 text-red-700",
+  reserve_not_met: "bg-orange-100 text-orange-900",
 };
 
 const LOT_STATUS_LABEL: Record<string, string> = {
@@ -30,6 +32,7 @@ const LOT_STATUS_LABEL: Record<string, string> = {
   sold: "Sold",
   unsold: "Unsold",
   cancelled: "Cancelled",
+  reserve_not_met: "Reserve not met",
 };
 
 function formatTime(iso: string) {
@@ -104,6 +107,7 @@ export function LotCard({
   canBid,
   isHost,
   auctionLive,
+  currentUserId,
 }: LotCardProps) {
   const currentBid = Number(lot.current_bid);
   const startingBid = Number(lot.starting_bid);
@@ -208,6 +212,43 @@ export function LotCard({
           {lot.winner ? `@${lot.winner.username}` : "a bidder"} for $
           {Number(lot.winning_bid ?? lot.current_bid).toFixed(2)}
         </p>
+      ) : null}
+
+      {lot.status === "reserve_not_met" && currentUserId === lot.reserve_offer_bidder_id ? (
+        <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4">
+          <p className="text-sm font-semibold text-orange-900">
+            Reserve not met — you have first right of refusal
+          </p>
+          <p className="mt-1 text-sm text-orange-800">
+            The seller set a minimum price that wasn&apos;t reached. You can match
+            the reserve to win this lot, or decline to pass.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <form action={matchReserve.bind(null, lot.id)}>
+              <button
+                type="submit"
+                className="rounded-full bg-orange-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-orange-900"
+              >
+                Match reserve &amp; win
+              </button>
+            </form>
+            <form action={declineReserve.bind(null, lot.id)}>
+              <button
+                type="submit"
+                className="rounded-full border border-orange-300 px-4 py-2 text-sm font-medium text-orange-900 transition-colors hover:bg-orange-100"
+              >
+                Decline
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : lot.status === "reserve_not_met" && isHost ? (
+        <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3">
+          <p className="text-sm text-orange-900">
+            <span className="font-semibold">Reserve not met.</span> The top
+            bidder has been offered a chance to match the reserve price.
+          </p>
+        </div>
       ) : null}
 
       {bids.length > 0 ? (

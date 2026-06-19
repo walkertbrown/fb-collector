@@ -19,6 +19,7 @@ interface RealtimeLotsProps {
   isHost: boolean;
   auctionLive: boolean;
   auctionStatus: AuctionStatus;
+  currentUserId?: string;
 }
 
 export function RealtimeLots({
@@ -29,6 +30,7 @@ export function RealtimeLots({
   isHost,
   auctionLive,
   auctionStatus,
+  currentUserId,
 }: RealtimeLotsProps) {
   const [lots, setLots] = useState<AuctionLotWithWinner[]>(initialLots);
 
@@ -90,6 +92,7 @@ export function RealtimeLots({
             canBid={canBid}
             isHost={isHost}
             auctionLive={auctionLive}
+            currentUserId={currentUserId}
           />
           {isHost &&
           (auctionStatus === "draft" || auctionStatus === "scheduled") &&
