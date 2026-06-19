@@ -8,7 +8,7 @@ import { isVerifiedMember } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getWaffleById, getWaffleSpots } from "@/lib/waffles/queries";
-import { claimSpot, markPaymentSent } from "@/app/actions/waffles";
+import { claimSpot, markPaymentSent, reactivateWaffle } from "@/app/actions/waffles";
 
 interface WaffleDetailPageProps {
   params: Promise<{ id: string }>;
@@ -51,7 +51,7 @@ export default async function WaffleDetailPage({
 
   const { waffle } = await getWaffleById(id);
 
-  if (!waffle) {
+  if (!waffle || waffle.moderation_status === "removed") {
     notFound();
   }
 
@@ -59,6 +59,11 @@ export default async function WaffleDetailPage({
   const { user, profile } = await getCurrentProfile();
 
   const isHost = user?.id === waffle.host_id;
+  const isPaused = waffle.moderation_status === "paused";
+
+  if (isPaused && !isHost) {
+    notFound();
+  }
   const isVerified = Boolean(user && profile && isVerifiedMember(profile));
 
   const pendingSpots = spots.filter((s) => s.status === "pending_payment");
@@ -80,6 +85,24 @@ export default async function WaffleDetailPage({
       >
         ← Back to waffles
       </Link>
+
+      {isPaused ? (
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">This waffle has been paused by a moderator.</p>
+          {waffle.moderation_reason ? (
+            <p className="mt-1">Reason: {waffle.moderation_reason}</p>
+          ) : null}
+          <p className="mt-2 text-amber-800">Fix the issue above, then reactivate.</p>
+          <form action={reactivateWaffle.bind(null, waffle.id)} className="mt-3">
+            <button
+              type="submit"
+              className="rounded-full bg-amber-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-900"
+            >
+              Reactivate waffle
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <div className="mt-6 space-y-6">
         <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm md:p-8">

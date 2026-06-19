@@ -207,3 +207,30 @@ export async function cancelSale(saleId: string) {
   revalidatePath("/sales");
   redirect("/sales");
 }
+
+export async function reactivateSale(saleId: string) {
+  const { user } = await getCurrentProfile();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: sale } = await supabase
+    .from("sales")
+    .select("seller_id, moderation_status")
+    .eq("id", saleId)
+    .single();
+
+  if (!sale || sale.seller_id !== user.id || sale.moderation_status !== "paused") {
+    redirect(`/sales/${saleId}`);
+  }
+
+  const { createAdminClient } = await import("@/lib/auth/admin");
+  const admin = createAdminClient();
+  await admin
+    .from("sales")
+    .update({ moderation_status: "active", moderation_reason: null, moderated_at: null, moderated_by: null })
+    .eq("id", saleId);
+
+  revalidatePath(`/sales/${saleId}`);
+  revalidatePath("/sales");
+  redirect(`/sales/${saleId}`);
+}

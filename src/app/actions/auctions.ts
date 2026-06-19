@@ -548,3 +548,30 @@ export async function markLotPaymentReceived(lotId: string) {
 
   revalidatePath(`/auctions/${lot.auction_id}`);
 }
+
+export async function reactivateAuction(auctionId: string) {
+  const { user } = await getCurrentProfile();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: auction } = await supabase
+    .from("auctions")
+    .select("host_id, moderation_status")
+    .eq("id", auctionId)
+    .single();
+
+  if (!auction || auction.host_id !== user.id || auction.moderation_status !== "paused") {
+    redirect(`/auctions/${auctionId}`);
+  }
+
+  const { createAdminClient } = await import("@/lib/auth/admin");
+  const admin = createAdminClient();
+  await admin
+    .from("auctions")
+    .update({ moderation_status: "active", moderation_reason: null, moderated_at: null, moderated_by: null })
+    .eq("id", auctionId);
+
+  revalidatePath(`/auctions/${auctionId}`);
+  revalidatePath("/auctions");
+  redirect(`/auctions/${auctionId}`);
+}

@@ -54,6 +54,12 @@ export async function SiteHeader() {
               >
                 Posts
               </Link>
+              <Link
+                href="/admin/listings"
+                className="hidden rounded-full px-3 py-1.5 text-stone-600 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Listings
+              </Link>
             </>
           ) : null}
           {user && profile ? (

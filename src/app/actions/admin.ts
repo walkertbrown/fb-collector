@@ -42,6 +42,11 @@ function redirectPostsWithMessage(type: "success" | "error", message: string): n
   redirect(`/admin/posts?${param}=${encodeURIComponent(message)}`);
 }
 
+function redirectListingsWithMessage(type: "success" | "error", message: string): never {
+  const param = type === "success" ? "success" : "error";
+  redirect(`/admin/listings?${param}=${encodeURIComponent(message)}`);
+}
+
 export async function approveMember(profileId: string) {
   await requireAdmin();
 
@@ -275,6 +280,77 @@ export async function adminReactivatePost(postId: string) {
   redirectPostsWithMessage("success", "Post reactivated.");
 }
 
+type ListingKind = "auction" | "sale" | "waffle";
+
+function listingTable(kind: ListingKind) {
+  if (kind === "auction") return "auctions" as const;
+  if (kind === "sale") return "sales" as const;
+  return "waffles" as const;
+}
+
+export async function moderateListing(
+  listingId: string,
+  kind: ListingKind,
+  action: "pause" | "remove",
+  reason: string,
+) {
+  const { user } = await requireAdmin();
+
+  const trimmedReason = reason.trim();
+  if (!trimmedReason) {
+    redirectListingsWithMessage("error", "Add a reason so the host understands what to fix.");
+  }
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from(listingTable(kind))
+    .update({
+      moderation_status: action === "pause" ? "paused" : "removed",
+      moderation_reason: trimmedReason,
+      moderated_at: new Date().toISOString(),
+      moderated_by: user.id,
+    })
+    .eq("id", listingId);
+
+  if (error) {
+    redirectListingsWithMessage("error", error.message);
+  }
+
+  revalidatePath(`/${listingTable(kind)}/${listingId}`);
+  revalidatePath(`/${listingTable(kind)}`);
+  revalidatePath("/admin/listings");
+  revalidatePath("/explore");
+  redirectListingsWithMessage(
+    "success",
+    action === "pause" ? "Listing paused. Host can fix and reactivate." : "Listing removed.",
+  );
+}
+
+export async function adminReactivateListing(listingId: string, kind: ListingKind) {
+  await requireAdmin();
+
+  const admin = createAdminClient();
+  const { error } = await admin
+    .from(listingTable(kind))
+    .update({
+      moderation_status: "active",
+      moderation_reason: null,
+      moderated_at: null,
+      moderated_by: null,
+    })
+    .eq("id", listingId);
+
+  if (error) {
+    redirectListingsWithMessage("error", error.message);
+  }
+
+  revalidatePath(`/${listingTable(kind)}/${listingId}`);
+  revalidatePath(`/${listingTable(kind)}`);
+  revalidatePath("/admin/listings");
+  revalidatePath("/explore");
+  redirectListingsWithMessage("success", "Listing reactivated.");
+}
+
 // Form-bound wrappers
 
 export async function approveMemberAction(profileId: string) {
@@ -300,4 +376,19 @@ export async function moderatePostAction(formData: FormData) {
 
 export async function adminReactivatePostAction(postId: string) {
   await adminReactivatePost(postId);
+}
+
+export async function moderateListingAction(formData: FormData) {
+  const listingId = String(formData.get("listingId") ?? "");
+  const kind = String(formData.get("kind") ?? "") as ListingKind;
+  const action = String(formData.get("action") ?? "") as "pause" | "remove";
+  const reason = String(formData.get("reason") ?? "");
+  await moderateListing(listingId, kind, action, reason);
+}
+
+export async function adminReactivateListingAction(
+  listingId: string,
+  kind: ListingKind,
+) {
+  await adminReactivateListing(listingId, kind);
 }

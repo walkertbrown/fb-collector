@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { SellerPanel } from "@/components/sales/seller-panel";
 import { SectionHeading } from "@/components/section-heading";
-import { claimSale } from "@/app/actions/sales";
+import { claimSale, reactivateSale } from "@/app/actions/sales";
 import { isVerifiedMember } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -48,16 +48,22 @@ export default async function SaleDetailPage({
 
   const { sale } = await getSaleById(id);
 
-  if (!sale) {
+  if (!sale || sale.moderation_status === "removed") {
     notFound();
   }
 
   const { user, profile } = await getCurrentProfile();
 
   const isSeller = user?.id === sale.seller_id;
+  const isPaused = sale.moderation_status === "paused";
+
+  if (isPaused && !isSeller) {
+    notFound();
+  }
+
   const isVerified = Boolean(user && profile && isVerifiedMember(profile));
   const canClaim =
-    isVerified && !isSeller && sale.status === "active";
+    isVerified && !isSeller && sale.status === "active" && !isPaused;
 
   const sellerName =
     sale.seller?.display_name || sale.seller?.username || "Member";
@@ -70,6 +76,24 @@ export default async function SaleDetailPage({
       >
         ← Back to listings
       </Link>
+
+      {isPaused ? (
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">This listing has been paused by a moderator.</p>
+          {sale.moderation_reason ? (
+            <p className="mt-1">Reason: {sale.moderation_reason}</p>
+          ) : null}
+          <p className="mt-2 text-amber-800">Fix the issue above, then reactivate.</p>
+          <form action={reactivateSale.bind(null, sale.id)} className="mt-3">
+            <button
+              type="submit"
+              className="rounded-full bg-amber-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-900"
+            >
+              Reactivate listing
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <div className="mt-6 space-y-6">
         {/* Main item card */}

@@ -64,6 +64,7 @@ export async function getLiveAndScheduledAuctions() {
     .from("auctions")
     .select("*")
     .in("status", ["scheduled", "live"])
+    .eq("moderation_status", "active")
     .order("starts_at", { ascending: true, nullsFirst: false })
     .limit(50);
 

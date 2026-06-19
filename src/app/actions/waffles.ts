@@ -311,3 +311,30 @@ export async function cancelWaffle(waffleId: string) {
   revalidatePath("/waffles");
   redirect("/waffles");
 }
+
+export async function reactivateWaffle(waffleId: string) {
+  const { user } = await getCurrentProfile();
+  if (!user) redirect("/login");
+
+  const supabase = await createClient();
+  const { data: waffle } = await supabase
+    .from("waffles")
+    .select("host_id, moderation_status")
+    .eq("id", waffleId)
+    .single();
+
+  if (!waffle || waffle.host_id !== user.id || waffle.moderation_status !== "paused") {
+    redirect(`/waffles/${waffleId}`);
+  }
+
+  const { createAdminClient } = await import("@/lib/auth/admin");
+  const admin = createAdminClient();
+  await admin
+    .from("waffles")
+    .update({ moderation_status: "active", moderation_reason: null, moderated_at: null, moderated_by: null })
+    .eq("id", waffleId);
+
+  revalidatePath(`/waffles/${waffleId}`);
+  revalidatePath("/waffles");
+  redirect(`/waffles/${waffleId}`);
+}

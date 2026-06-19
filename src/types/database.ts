@@ -193,6 +193,10 @@ export interface Database {
           draw_hash: string | null;
           winning_spot_id: string | null;
           drawn_at: string | null;
+          moderation_status: "active" | "paused" | "removed";
+          moderation_reason: string | null;
+          moderated_at: string | null;
+          moderated_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -212,6 +216,10 @@ export interface Database {
           draw_hash?: string | null;
           winning_spot_id?: string | null;
           drawn_at?: string | null;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -231,6 +239,10 @@ export interface Database {
           draw_hash?: string | null;
           winning_spot_id?: string | null;
           drawn_at?: string | null;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -286,6 +298,10 @@ export interface Database {
           extend_by_minutes: number;
           payment_window_hours: number;
           host_fee_paid: boolean;
+          moderation_status: "active" | "paused" | "removed";
+          moderation_reason: string | null;
+          moderated_at: string | null;
+          moderated_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -302,6 +318,10 @@ export interface Database {
           extend_by_minutes?: number;
           payment_window_hours?: number;
           host_fee_paid?: boolean;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -318,6 +338,10 @@ export interface Database {
           extend_by_minutes?: number;
           payment_window_hours?: number;
           host_fee_paid?: boolean;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -441,6 +465,10 @@ export interface Database {
           buyer_id: string | null;
           payment_window_hours: number;
           sold_at: string | null;
+          moderation_status: "active" | "paused" | "removed";
+          moderation_reason: string | null;
+          moderated_at: string | null;
+          moderated_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -462,6 +490,10 @@ export interface Database {
           buyer_id?: string | null;
           payment_window_hours?: number;
           sold_at?: string | null;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -483,6 +515,10 @@ export interface Database {
           buyer_id?: string | null;
           payment_window_hours?: number;
           sold_at?: string | null;
+          moderation_status?: "active" | "paused" | "removed";
+          moderation_reason?: string | null;
+          moderated_at?: string | null;
+          moderated_by?: string | null;
           created_at?: string;
           updated_at?: string;
         };

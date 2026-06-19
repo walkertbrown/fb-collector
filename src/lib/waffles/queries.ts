@@ -30,6 +30,7 @@ export async function getOpenWaffles() {
     .from("waffles")
     .select("*")
     .eq("status", "open")
+    .eq("moderation_status", "active")
     .order("created_at", { ascending: false })
     .limit(50);
 

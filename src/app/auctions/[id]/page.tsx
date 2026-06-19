@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 
 import { HostPanel } from "@/components/auctions/host-panel";
 import { RealtimeLots } from "@/components/auctions/realtime-lots";
-import { removeLot } from "@/app/actions/auctions";
+import { removeLot, reactivateAuction } from "@/app/actions/auctions";
 import { SectionHeading } from "@/components/section-heading";
 import { isVerifiedMember } from "@/lib/auth/profile";
 import { getCurrentProfile } from "@/lib/auth/session";
@@ -55,7 +55,7 @@ export default async function AuctionDetailPage({
 
   const { auction } = await getAuctionById(id);
 
-  if (!auction) {
+  if (!auction || auction.moderation_status === "removed") {
     notFound();
   }
 
@@ -63,8 +63,14 @@ export default async function AuctionDetailPage({
   const { user, profile } = await getCurrentProfile();
 
   const isHost = user?.id === auction.host_id;
+  const isPaused = auction.moderation_status === "paused";
+
+  if (isPaused && !isHost) {
+    notFound();
+  }
+
   const isVerified = Boolean(user && profile && isVerifiedMember(profile));
-  const canBid = isVerified && !isHost;
+  const canBid = isVerified && !isHost && !isPaused;
   const auctionLive = auction.status === "live";
 
   // Fetch initial bid history for each lot
@@ -87,6 +93,24 @@ export default async function AuctionDetailPage({
       >
         ← Back to auctions
       </Link>
+
+      {isPaused ? (
+        <div className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">This auction has been paused by a moderator.</p>
+          {auction.moderation_reason ? (
+            <p className="mt-1">Reason: {auction.moderation_reason}</p>
+          ) : null}
+          <p className="mt-2 text-amber-800">Fix the issue above, then reactivate.</p>
+          <form action={reactivateAuction.bind(null, auction.id)} className="mt-3">
+            <button
+              type="submit"
+              className="rounded-full bg-amber-800 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-amber-900"
+            >
+              Reactivate auction
+            </button>
+          </form>
+        </div>
+      ) : null}
 
       <div className="mt-6 space-y-6">
         <div className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm md:p-8">

@@ -26,6 +26,7 @@ export async function getActiveSales() {
     .from("sales")
     .select("*")
     .eq("status", "active" as SaleStatus)
+    .eq("moderation_status", "active")
     .order("created_at", { ascending: false })
     .limit(50);
 
