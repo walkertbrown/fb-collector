@@ -5,6 +5,7 @@ import { FlagCard } from "@/components/flags/flag-card";
 import { SectionHeading } from "@/components/section-heading";
 import { getCurrentProfile } from "@/lib/auth/session";
 import { getFlagsForUser } from "@/lib/flags/queries";
+import { getQueuePosition } from "@/lib/tokens/queries";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 
@@ -46,6 +47,7 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
   ].filter((item) => item.value);
 
   const { flags } = await getFlagsForUser(profile.id);
+  const queuePosition = await getQueuePosition(profile.id);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
@@ -59,6 +61,23 @@ export default async function ProfilePage({ params }: ProfilePageProps) {
         <div>
           <p className="text-sm text-stone-500">Username</p>
           <p className="text-lg font-medium text-stone-900">@{profile.username}</p>
+        </div>
+
+        <div className="flex flex-wrap gap-6">
+          <div>
+            <p className="text-sm text-stone-500">Tokens</p>
+            <p className="text-2xl font-semibold text-stone-900">
+              {profile.token_balance ?? 0}
+            </p>
+          </div>
+          {queuePosition !== null ? (
+            <div>
+              <p className="text-sm text-stone-500">Queue position</p>
+              <p className="text-2xl font-semibold text-stone-900">
+                #{queuePosition}
+              </p>
+            </div>
+          ) : null}
         </div>
 
         {socials.length > 0 ? (

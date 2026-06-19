@@ -75,6 +75,12 @@ export async function SiteHeader() {
               >
                 Listings
               </Link>
+              <Link
+                href="/admin/donations"
+                className="hidden rounded-full px-3 py-1.5 text-stone-600 transition-colors hover:text-stone-900 sm:inline"
+              >
+                Donations
+              </Link>
             </>
           ) : null}
           {user && profile ? (

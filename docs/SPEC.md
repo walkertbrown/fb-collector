@@ -1,14 +1,14 @@
 # FB Collector — Product & Technical Specification
 
-**Version:** 0.1 (June 2025)  
+**Version:** 0.4 (June 2025)  
 **Repository:** https://github.com/walkertbrown/fb-collector  
-**Status:** v1 in active development — auth, verification, and community board shipped; transaction features scaffolded in schema only
+**Status:** v1 feature-complete; exploring v2 token economy
 
 ---
 
 ## 1. Summary
 
-FB Collector is a collector community platform — comics-first, expandable to all collectibles — that replaces the fragmented Facebook-group + off-platform-payment workflow with a single home for community discussion, marketplace advertising, waffles (donation-based giveaways), auctions, and direct sales.
+FB Collector is a collector community platform — comics-first, expandable to all collectibles — that replaces the fragmented Facebook-group + off-platform-payment workflow with a single home for community discussion, marketplace advertising, waffles (donation-based giveaways), auctions, direct sales, and private messaging.
 
 **Core insight:** The pain is not rolling random numbers. It is trust, organization, permanence, and Facebook slowly pushing this activity off-platform. The product gives collectors a dedicated place that mirrors how groups already work, without forcing on-platform payments in v1.
 
@@ -18,24 +18,28 @@ FB Collector is a collector community platform — comics-first, expandable to a
 
 ## 2. Goals & Non-Goals
 
-### Goals (v1)
+### Goals (v1 — complete)
 
-- Let verified members create social-linked profiles with off-platform payment handles
-- Provide a community board that doubles as marketplace advertising
-- Support three transaction types: waffles, auctions, direct sales — all free to host
-- Keep all money movement off-platform (Venmo, PayPal, Cash App)
-- Enable manual admin verification before full platform access
-- Provide lightweight reputation tooling (flags, payment windows)
-- Ship verifiable waffle draws with AMOE (free entry) support
+- Verified member profiles with social links and off-platform payment handles
+- Community board that doubles as marketplace advertising
+- Three transaction types: waffles, auctions, direct sales — all free to host
+- All money movement off-platform (Venmo, PayPal, Cash App)
+- Manual admin verification before full platform access
+- Lightweight reputation tooling (flags, payment windows)
+- Verifiable waffle draws with AMOE support
+- Admin content moderation (posts and listings)
+- Private direct messages with image support
+- Hidden reserve price with top-bidder matching offer
+- Category filtering: Comics, Toys, Trading Cards, Sports Cards
+- Realtime auction bids and DM threads
 
 ### Non-Goals (v1)
 
 - On-platform payments or escrow
-- Token economy, wallets, or host fees
+- Token economy or host fees (deferred to v2)
 - Automated fraud detection or chargebacks
 - Native mobile apps
 - Full eBay-style search, shipping labels, or buyer protection programs
-- Replacing Facebook groups wholesale on day one — v1 proves one community can transact and talk in one place
 
 ---
 
@@ -47,9 +51,10 @@ FB Collector is a collector community platform — comics-first, expandable to a
 | **Off-platform payments** | Platform displays handles; hosts and buyers settle payment themselves |
 | **Donation language for waffles** | Never "buy a spot" — use donation/thank-you framing |
 | **Board = community + ads** | Listing promos live in the same feed as discussion, like Facebook groups |
-| **Free to host in v1** | Waffles, auctions, and direct sales have no platform fee until v2 tokens |
+| **Free to host in v1** | No platform fee until v2 tokens |
 | **Verifiable fairness** | Waffle draws use published seed/hash so results can be audited |
-| **Comics-first, category-agnostic** | Schema supports grades, certs, signatures; not limited to comics long-term |
+| **Comics-first, category-agnostic** | Schema supports grades, certs, signatures; not limited to comics |
+| **Reserve price is private** | Reserve never shown to bidders — top bidder offered chance to match after close |
 
 ---
 
@@ -57,39 +62,45 @@ FB Collector is a collector community platform — comics-first, expandable to a
 
 | Role | Description |
 |------|-------------|
-| **Visitor** | Browse public content (board, profiles, open listings) without posting |
+| **Visitor** | Browse public content without posting |
 | **Member (unverified)** | Signed up; completing onboarding or awaiting admin review |
-| **Verified member** | Admin-approved; can post on board and create listings |
+| **Verified member** | Admin-approved; full platform access |
 | **Host** | Verified member running a waffle or auction |
 | **Seller** | Verified member with an active direct sale |
-| **Admin** | Can approve/reject members; identified by `ADMIN_EMAILS` env or `is_admin` flag |
+| **Admin** | Approve/reject members; moderate posts and listings; identified by `ADMIN_EMAILS` env or `is_admin` flag |
 
 ---
 
 ## 5. Scope: v1 vs v2
 
-### v1 (current target)
+### v1 (complete)
 
-| Area | Scope |
+| Area | Status |
+|------|--------|
+| Auth (email/password) | ✅ |
+| Profiles + verification | ✅ |
+| Community board | ✅ |
+| Admin post moderation | ✅ |
+| Admin listing moderation | ✅ |
+| Rejection emails + 30-day cooldown | ✅ |
+| Waffles | ✅ |
+| Auctions (multi-lot, realtime bids) | ✅ |
+| Hidden reserve + matching offer | ✅ |
+| Direct sales | ✅ |
+| Category filtering | ✅ |
+| Direct messages with images | ✅ |
+| Flagging / reputation | ✅ |
+| Image uploads | ✅ |
+| Explore feed | ✅ |
+
+### v2 (planned — under discussion)
+
+| Area | Notes |
 |------|-------|
-| Auth | Email/password via Supabase Auth |
-| Profiles | Username, bio, Facebook/Instagram (required for verification), payment handles |
-| Verification | Manual admin review of social links before full access |
-| Community board | Six post types; filters; create/view/delete own posts |
-| Waffles | Create, claim spots, confirm donations off-platform, verifiable draw, AMOE |
-| Auctions | Multi-lot events, bidding, hard close or auto-extend, payment windows |
-| Direct sales | Fixed-price listings, buyer claim, off-platform payment |
-| Reputation | Flags tied to transactions; payment proof uploads; dispute notes |
-| Explore | Unified feed of recent activity across board + listings |
-| Content policy | Signature verification fields on listings; prohibited-item rules (TBD enforcement UI) |
-
-### v2 (deferred)
-
-| Area | Scope |
-|------|-------|
-| Thank-you tokens | Earned from donations; community recognition |
+| Token economy | Under active discussion |
 | Purchased tokens | ~$1 each |
-| Auction host fees | 1 token to host an auction (replaces free hosting) |
+| Auction host fees | Token required to host |
+| Thank-you tokens | Earned from community participation |
 | Token wallet | Balance, queue, accept/gift mechanics |
 | Donation pool | Platform-level token economics |
 
@@ -103,11 +114,7 @@ FB Collector is a collector community platform — comics-first, expandable to a
 
 **Routes:** `/signup`, `/login`, `/auth/callback`
 
-**Behavior:**
-
 - Email + password signup (minimum 8 characters)
-- Optional Supabase email confirmation (recommended disabled for local dev)
-- Email redirect uses `NEXT_PUBLIC_SITE_URL` + `/auth/callback`
 - Session managed via Supabase SSR cookies + middleware
 - Sign-out clears session and returns to home
 
@@ -115,9 +122,10 @@ FB Collector is a collector community platform — comics-first, expandable to a
 
 | Profile state | Redirect |
 |---------------|----------|
-| Missing socials or incomplete/rejected | `/onboarding` |
+| Missing socials or incomplete/rejected (outside cooldown) | `/onboarding` |
+| Rejected within 30-day cooldown | `/onboarding` (shows cooldown notice) |
 | Pending admin review | `/pending` |
-| Approved + socials present | `/profile/[username]` or `/` |
+| Approved | `/profile/[username]` or `/` |
 
 ---
 
@@ -132,10 +140,10 @@ FB Collector is a collector community platform — comics-first, expandable to a
 | Username | Yes | 3–30 chars, `[a-zA-Z0-9_]` |
 | Display name | No | |
 | Bio | No | |
-| Facebook handle | One of FB/IG | URL or handle |
+| Facebook handle | One of FB/IG | |
 | Instagram handle | One of FB/IG | |
-| Venmo / PayPal / Cash App | No | Shown on public profile |
-| Referred by | No | Helps admin prioritize; not required |
+| Venmo / PayPal / Cash App | No | Shown on public profile and listings |
+| Referred by | No | Helps admin prioritize |
 
 **Verification workflow:**
 
@@ -143,24 +151,21 @@ FB Collector is a collector community platform — comics-first, expandable to a
 signup → onboarding (submit) → pending → admin approve/reject
                                               ↓
                                     approved → welcome email → full access
-                                    rejected → back to onboarding with reason
+                                    rejected → rejection email + reason
+                                             → 30-day cooldown before reapply
 ```
 
-**Verification states:** `incomplete` → `pending` → `approved` | `rejected`
+**Rejection cooldown:**
+- `profiles.rejected_at` timestamp set on rejection
+- `completeProfile` action blocks resubmission within 30 days
+- Onboarding shows exact reapply date during cooldown
 
-**Rules:**
+**Admin pages:**
+- `/admin/verifications` — member approval queue
+- `/admin/posts` — board post moderation
+- `/admin/listings` — listing moderation (auctions, sales, waffles)
 
-- Members can only move themselves to `pending` from `incomplete` or `rejected`
-- Only service role (admin actions) can set `approved`, `rejected`, `verified_at`, `is_admin`
-- Approval email sends **before** DB status update — if email fails, member stays pending
-- Admin can resend welcome email to already-approved members
-
-**Admin access:**
-
-- `ADMIN_EMAILS` comma-separated list in env, **or**
-- `profiles.is_admin = true` in database
-
-**Welcome email:** Gmail SMTP (`GMAIL_USER`, `GMAIL_APP_PASSWORD`)
+**Admin emails:** Sent for approval and rejection via Gmail SMTP.
 
 ---
 
@@ -168,19 +173,9 @@ signup → onboarding (submit) → pending → admin approve/reject
 
 **Routes:** `/profile/[username]`, `/settings`
 
-**Public profile displays:**
-
-- Username, display name, bio, avatar (future)
-- Facebook and Instagram links
-- Venmo, PayPal, Cash App handles for off-platform payment
+**Public profile displays:** Username, display name, bio, social handles, payment handles, public flags, "Send message" button (for other logged-in members).
 
 **Access gate:** `isVerifiedMember()` = `verification_status === 'approved'` AND at least one social handle present.
-
-Verified members can:
-
-- Create board posts
-- Create waffles, auctions, and sales (when UI ships)
-- Bid, claim spots, flag users
 
 ---
 
@@ -188,320 +183,220 @@ Verified members can:
 
 **Routes:** `/board`, `/board/new`, `/board/[id]`
 
-**Purpose:** Single feed for community conversation **and** marketplace advertising — not a separate ads section.
+**Post types:** Discussion, Wants/ISO, Showcase, For Sale, Auction, Waffle
 
-**Post types:**
+**Moderation:** Admins can pause (author-fixable + reactivatable) or remove (permanent). Paused posts show amber notice to author only; removed posts return 404. Authors can reactivate their own paused posts after fixing the issue.
 
-| Type | Purpose | Links to listing |
-|------|---------|------------------|
-| Discussion | General chat, questions | No |
-| Wants / ISO | Looking for specific items | No |
-| Showcase | Collection pickups, flex posts | No |
-| For Sale | Advertise a direct sale | Yes (when sales ship) |
-| Auction | Promote an active auction | Yes (when auctions ship) |
-| Waffle | Promote a waffle/taco | Yes (when waffles ship) |
-
-**Create post:**
-
-- Requires verified member
-- Title: 3–120 characters
-- Body: up to 5,000 characters
-- Authors can delete own posts
-
-**Feed:**
-
-- Filterable by post type
-- Listing promos visually distinguished (amber badge)
-- Sorted by `created_at` descending
-
-**Future:** When creating a For Sale / Auction / Waffle post, auto-link `linked_listing_kind` + `linked_listing_id` to the active listing record.
+**Board linking:** Listing detail pages have "Post to board" buttons that pre-populate the post type and linked listing ID.
 
 ---
 
-### 6.5 Waffles (Raffles / Tacos)
+### 6.5 Waffles
 
-**Route:** `/waffles` (+ detail/create routes TBD)
+**Routes:** `/waffles`, `/waffles/new`, `/waffles/[id]`
 
-**Concept:** Donation-based giveaway. Host sets donation amount per spot; members claim numbered spots; donations confirmed off-platform; verifiable random draw selects winner.
+**Concept:** Donation-based giveaway with numbered spots and verifiable draw.
 
-**Language:** Always "donation" / "thank-you" — never "purchase a spot."
+**Language:** Always "donation" / "thank-you" — never "purchase."
 
-**Host flow:**
+**Categories:** Comics, Toys, Trading Cards, Sports Cards (optional on create).
 
-1. Create waffle (title, description, image, donation per spot, total spots, optional end time)
-2. Publish (`draft` → `open`) — triggers `seed_waffle_spots()` to create numbered spots
-3. Monitor spot claims and payment confirmations
-4. Close entries (`open` → `closed`)
-5. Run verifiable draw (`closed` → `drawn`) — stores `draw_seed`, `draw_hash`, `winning_spot_id`
-6. Share result publicly
-
-**Participant flow:**
-
-1. Browse open waffles
-2. Claim available spot number
-3. Donate off-platform using host's profile handles
-4. Mark payment sent / host confirms (`pending_payment` → `paid`)
-5. View draw result
-
-**AMOE (Alternate Method of Entry):**
-
-- Free entry path required for legal compliance
-- `amoe_enabled` defaults true
-- Default instructions: email host for free thank-you entry
-- AMOE spots use status `amoe` — included in draw pool
-
-**Verifiable draw:**
-
-- Pre-commit: publish hash of draw seed before draw
-- Post-draw: reveal seed; anyone can verify hash → seed → winning spot
+**Moderation:** Admins can pause or remove. Paused shows amber notice to host only; host can reactivate after fixing.
 
 **Statuses:**
-
 - Waffle: `draft` | `open` | `closed` | `drawn` | `cancelled`
 - Spot: `available` | `claimed` | `pending_payment` | `paid` | `amoe`
-
-**Cost:** Free to host in v1.
 
 ---
 
 ### 6.6 Auctions
 
-**Route:** `/auctions` (+ detail/create routes TBD)
+**Routes:** `/auctions`, `/auctions/new`, `/auctions/[id]`, `/auctions/[id]/lots/new`
 
-**Concept:** Multi-lot auction events. One auction contains many lots; each lot has independent bidding.
-
-**Host flow:**
-
-1. Create auction (title, description, schedule, close rules, payment window)
-2. Add lots (title, images, condition, grade, cert, signature fields, starting bid, reserve, increment)
-3. Schedule or go live
-4. Monitor bids; lots close per auction rules
-5. Winners pay off-platform within payment window
-6. Host confirms payment; mark lots sold
-
-**Bidder flow:**
-
-1. Browse live auctions
-2. Place bids on lots (must exceed current bid + increment)
-3. Win lot → pay seller off-platform within window
-4. Upload payment proof if disputed
+**Concept:** Multi-lot auction events with independent lot bidding.
 
 **Close types:**
-
 | Type | Behavior |
 |------|----------|
-| Hard | Auction ends at `ends_at` |
+| Hard | Ends at `ends_at` |
 | Auto-extend | Bid in last N minutes extends end by M minutes |
 
-**Defaults:** 3-minute extend window, 3-minute extension, 48-hour payment window.
+**Reserve price (hidden):**
+- Set per lot; never shown to bidders
+- When host closes a lot with bids below reserve → status becomes `reserve_not_met`
+- `reserve_offer_bidder_id` is set to the top bidder
+- Top bidder sees a private offer to match reserve price and win the lot
+- Bidder can accept (lot → `sold` at reserve price) or decline (lot → `unsold`)
+- Host sees "offer pending" notice; no reserve amount disclosed
 
-**Signature listings:** If `has_signature = true` and `signature_verified = true`, auth company + cert number required (DB constraint).
+**Realtime:** Supabase Realtime subscription on `auction_lots` — bids and status changes propagate immediately to all viewers.
 
-**Cost:** Free to host in v1. Token fee deferred to v2 (`host_fee_paid` hook in schema).
+**Categories:** Comics, Toys, Trading Cards, Sports Cards (optional on create).
+
+**Moderation:** Admins can pause or remove. Hosts can reactivate paused auctions.
+
+**Bid retraction:** Not supported. Users who want to resolve a bid dispute should contact the auction host via DMs.
 
 **Statuses:**
-
 - Auction: `draft` | `scheduled` | `live` | `ended` | `cancelled`
-- Lot: `pending` | `live` | `sold` | `unsold` | `cancelled`
+- Lot: `pending` | `live` | `sold` | `unsold` | `cancelled` | `reserve_not_met`
 
 ---
 
 ### 6.7 Direct Sales
 
-**Route:** `/sales` (+ detail/create routes TBD)
+**Routes:** `/sales`, `/sales/new`, `/sales/[id]`
 
-**Concept:** Fixed-price listings. Seller lists item; buyer claims; payment off-platform.
+**Concept:** Fixed-price listings. First verified member to claim wins.
 
-**Seller flow:**
+**Categories:** Comics, Toys, Trading Cards, Sports Cards (optional on create).
 
-1. Create listing (title, description, image, price, condition/grade/cert/signature fields)
-2. Listing goes active
-3. Buyer claims → status `pending_payment`
-4. Buyer pays off-platform → seller confirms → `sold`
-
-**Buyer flow:**
-
-1. Browse active sales
-2. Claim item (first-come or seller discretion — TBD in UI)
-3. Pay via seller's profile handles within payment window (default 48 hours)
-4. Flag if payment dispute arises
+**Moderation:** Admins can pause or remove. Sellers can reactivate paused listings.
 
 **Statuses:** `active` | `pending_payment` | `sold` | `cancelled`
 
-**Cost:** Free in v1.
+---
+
+### 6.8 Direct Messages
+
+**Routes:** `/messages`, `/messages/[userId]`
+
+**Access:** Verified members only. Available to all verified members (enforced by middleware; unverified users can't reach the app).
+
+**Features:**
+- Text messages and image attachments (uploaded to `dm-images` bucket)
+- Realtime delivery via Supabase Realtime (`postgres_changes` INSERT on `messages` table)
+- Unread count badge in site nav (per-page server fetch)
+- Mark-as-read on thread open (server-side + realtime callback)
+- Optimistic message send (shows immediately, rolls back on error)
+- "Send message" button on every member profile
+
+**RLS:**
+- Sender and recipient can read their own messages
+- Only sender can insert
+- Only recipient can update (`read_at`)
+
+**Storage:** `dm-images` public bucket; user-scoped upload path `{user_id}/{timestamp}-{filename}`
 
 ---
 
-### 6.8 Reputation & Flagging
+### 6.9 Reputation & Flagging
 
-**Purpose:** Lightweight trust layer when off-platform payments go wrong.
+**Routes:** `/flags/new`, `/flags/[id]`
 
-**Who can flag:** Any authenticated user (not themselves)
-
-**Flag fields:**
-
-- `flagged_user_id` — who is being flagged
-- `flagger_id` — who filed
-- `transaction_kind` — `waffle` | `auction_lot` | `sale`
-- `transaction_id` — reference to the transaction
-- `reason` — free text
-- `payment_proof_url` — optional upload
-- `dispute_notes` — back-and-forth between parties
+**Purpose:** Lightweight trust layer for off-platform payment disputes.
 
 **Statuses:** `active` | `disputed` | `resolved` | `dismissed`
 
-**Visibility:** Flags are publicly viewable (transparency over hidden moderation in v1).
-
-**Future:** Aggregate flag counts on profiles; admin moderation queue.
+**Visibility:** Flags publicly viewable on member profiles.
 
 ---
 
-### 6.9 Explore
+### 6.10 Explore
 
 **Route:** `/explore`
 
-**Purpose:** Unified discovery page combining:
-
-- Recent board posts (especially listing promos)
-- Open waffles
-- Live auctions
-- Active sales
-
-**Status:** Placeholder — not yet implemented.
+Unified discovery feed: recent board posts, open waffles, live auctions, active sales.
 
 ---
 
-### 6.10 Content Policy (v1)
+### 6.11 Admin Moderation
 
-**In schema today:**
+**Routes:** `/admin/verifications`, `/admin/posts`, `/admin/listings`
 
-- Signature fields on auction lots and sales with verification constraints
-- Grade, cert number, condition notes for collectibles metadata
+**Post moderation (`/admin/posts`):**
+- List all board posts
+- Pause (with reason shown to author) or Remove (permanent 404)
+- Reactivate paused posts
 
-**Planned (enforcement TBD):**
+**Listing moderation (`/admin/listings`):**
+- Lists all auctions, sales, and waffles combined (most recent first)
+- Pause (host-fixable, shows reason to host only) or Remove (permanent 404)
+- Reactivate paused listings
+- All writes via service role client (bypasses RLS)
 
-- Prohibited items list (weapons, counterfeits, etc.)
-- Required disclosure for high-value signatures
-- Admin takedown capability
-
----
-
-## 7. User Flows
-
-### New member
-
-```mermaid
-flowchart TD
-    A[Visit site] --> B[Sign up]
-    B --> C[Onboarding]
-    C --> D{Submit profile}
-    D --> E[Pending page]
-    E --> F{Admin review}
-    F -->|Approve| G[Welcome email]
-    G --> H[Full access]
-    F -->|Reject| I[Onboarding with reason]
-    I --> C
-    H --> J[Board / Waffles / Auctions / Sales]
-```
-
-### Host a waffle
-
-```mermaid
-flowchart TD
-    A[Create waffle draft] --> B[Set spots + donation amount]
-    B --> C[Publish open]
-    C --> D[Spots seeded]
-    D --> E[Members claim spots]
-    E --> F[Off-platform donations]
-    F --> G[Host confirms payments]
-    G --> H[Close entries]
-    H --> I[Verifiable draw]
-    I --> J[Public result]
-```
-
-### Off-platform payment (all transaction types)
-
-```mermaid
-sequenceDiagram
-    participant Buyer
-    participant Platform
-    participant Seller
-
-    Buyer->>Platform: Win bid / claim spot / buy item
-    Platform->>Buyer: Show seller payment handles
-    Buyer->>Seller: Pay via Venmo/PayPal/CashApp
-    Buyer->>Platform: Mark payment sent
-    Seller->>Platform: Confirm received
-    Note over Buyer,Seller: If dispute → flag with proof
-```
+**Moderation columns on `board_posts`, `auctions`, `sales`, `waffles`:**
+- `moderation_status`: `active` | `paused` | `removed`
+- `moderation_reason`: shown to the content owner
+- `moderated_at`, `moderated_by`
 
 ---
 
-## 8. Data Model
+## 7. Data Model
 
-### Core tables
+### Tables
 
 | Table | Purpose |
 |-------|---------|
-| `profiles` | User identity, socials, payment handles, verification |
-| `board_posts` | Community feed + listing promos |
-| `waffles` | Giveaway events |
+| `profiles` | User identity, socials, payment handles, verification, rejection cooldown |
+| `board_posts` | Community feed + listing promos; moderation fields |
+| `messages` | Direct messages between members |
+| `waffles` | Giveaway events; moderation fields; category |
 | `waffle_spots` | Numbered spots per waffle |
-| `auctions` | Multi-lot auction events |
-| `auction_lots` | Individual items in an auction |
+| `auctions` | Multi-lot auction events; moderation fields; category |
+| `auction_lots` | Items in an auction; reserve price; reserve_offer_bidder_id |
 | `auction_bids` | Bid history per lot |
-| `sales` | Fixed-price listings |
+| `sales` | Fixed-price listings; moderation fields; category |
 | `flags` | Reputation flags on transactions |
 
-### Key enums
+### Key columns added since initial schema
 
-- `verification_status`: incomplete, pending, approved, rejected
-- `post_type`: discussion, wants, showcase, for_sale, auction, waffle
-- `waffle_status`, `waffle_spot_status`, `auction_status`, `auction_lot_status`, `sale_status`, `flag_status`
+| Table | Column | Purpose |
+|-------|--------|---------|
+| `profiles` | `rejected_at` | Rejection timestamp for 30-day cooldown |
+| `board_posts` | `moderation_status`, `moderation_reason`, `moderated_at`, `moderated_by` | Admin moderation |
+| `auctions` | same moderation columns | Admin moderation |
+| `auctions` | `category` | Category filter |
+| `auction_lots` | `reserve_offer_bidder_id` | Reserve matching offer recipient |
+| `sales` | same moderation columns + `category` | Admin moderation + category filter |
+| `waffles` | same moderation columns + `category` | Admin moderation + category filter |
+| `messages` | full table | Direct messaging |
 
-### Storage
+### Enum values
 
-- Bucket: `listing-images` (public read; users upload to `{user_id}/...`)
+- `auction_lot_status`: `pending` | `live` | `sold` | `unsold` | `cancelled` | `reserve_not_met`
 
-### Database functions
+### Storage buckets
 
-- `handle_new_user()` — auto-create profile on signup
-- `seed_waffle_spots(waffle_id)` — create numbered spots when waffle opens
-- `profiles_protect_verification()` — prevent self-approval
+| Bucket | Access | Path |
+|--------|--------|------|
+| `listing-images` | Public read; user-scoped write | `{user_id}/{timestamp}-{filename}` |
+| `dm-images` | Public read; user-scoped write | `{user_id}/{timestamp}-{filename}` |
 
-Migrations:
+### Migrations
 
-- `supabase/migrations/20250618163000_initial_schema.sql`
-- `supabase/migrations/20250618170000_member_verification.sql`
+| File | Contents |
+|------|----------|
+| `20250618163000_initial_schema.sql` | Core tables, RLS, functions |
+| `20250618170000_member_verification.sql` | Verification flow |
+| `20250618180000_moderation_and_rejection.sql` | `rejected_at`, board post moderation, realtime on auction_lots |
+| `20250618190000_listing_moderation.sql` | Moderation columns on auctions/sales/waffles |
+| `20250618200000_dms_reserve_categories.sql` | Messages table, dm-images bucket, `reserve_not_met` enum, `reserve_offer_bidder_id`, category columns |
 
 ---
 
-## 9. Access Control
+## 8. Access Control
 
-**Row Level Security (RLS)** enabled on all public tables.
+**RLS enabled on all public tables.**
 
 | Resource | Read | Write |
 |----------|------|-------|
-| Profiles | Public | Owner only (verification fields protected by trigger) |
-| Board posts | Public | Author create/update/delete |
-| Waffles | Public (non-draft) | Host |
+| Profiles | Public | Owner (verification fields protected by trigger) |
+| Board posts | Non-removed only | Author create/delete; admin moderation via service role |
+| Messages | Sender or recipient | Sender insert; recipient update (read_at) |
+| Waffles | Non-removed (non-draft for non-hosts) | Host; admin moderation via service role |
 | Waffle spots | Public | Claimant or host |
-| Auctions | Public (non-draft) | Host |
+| Auctions | Non-removed (non-draft for non-hosts) | Host; admin moderation via service role |
 | Auction lots | Public | Auction host |
 | Auction bids | Public | Bidder insert |
-| Sales | Public (non-cancelled) | Seller |
+| Sales | Non-removed | Seller; admin moderation via service role |
 | Flags | Public | Flagger create; involved parties update |
-| Storage | Public read | Owner folder upload |
-
-**App-level gates:**
-
-- Board posting: verified member
-- Listing creation: verified member (when UI ships)
-- Admin actions: service role client + admin check
+| Storage (listing-images) | Public read | Owner folder upload |
+| Storage (dm-images) | Public read | Owner folder upload |
 
 ---
 
-## 10. Technical Architecture
+## 9. Technical Architecture
 
 ### Stack
 
@@ -510,121 +405,98 @@ Migrations:
 | Frontend | Next.js 16 (App Router), React 19, Tailwind CSS 4 |
 | Backend | Next.js Server Actions, Supabase Postgres |
 | Auth | Supabase Auth (email/password) |
-| Database | Supabase Postgres + RLS |
+| Realtime | Supabase Realtime (`postgres_changes` on `auction_lots` and `messages`) |
 | Storage | Supabase Storage |
 | Email | Gmail SMTP via nodemailer |
-| Hosting | Vercel (planned) |
+| Hosting | Self-hosted Mac server via Cloudflare quick tunnel |
+| Dev URL | https://fact-camera-seminars-garlic.trycloudflare.com (ephemeral — changes on tunnel restart) |
 
 ### Environment variables
 
 | Variable | Purpose |
 |----------|---------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (no trailing slash) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Public anon key |
 | `NEXT_PUBLIC_SITE_URL` | Canonical site URL for auth redirects |
-| `SUPABASE_SERVICE_ROLE_KEY` | Admin operations (verification) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Admin operations (bypasses RLS) |
 | `ADMIN_EMAILS` | Comma-separated admin email allowlist |
-| `GMAIL_USER` | SMTP sender |
+| `GMAIL_USER` | SMTP sender address |
 | `GMAIL_APP_PASSWORD` | Gmail app password |
 
 ### Route map
 
-| Route | Status |
-|-------|--------|
-| `/` | Home — feature overview |
+| Route | Description |
+|-------|-------------|
+| `/` | Home |
 | `/signup`, `/login` | Auth |
 | `/onboarding`, `/pending` | Profile + verification |
 | `/profile/[username]`, `/settings` | Profiles |
-| `/admin/verifications` | Admin review |
 | `/board`, `/board/new`, `/board/[id]` | Community board |
-| `/explore` | Placeholder |
-| `/waffles`, `/auctions`, `/sales` | Placeholder |
-
-### Project structure
-
-```text
-src/
-  app/                 Routes + server actions
-  components/          UI components
-  lib/
-    auth/              Session, profile helpers, admin client
-    board/             Queries, constants
-    email/             Approval email
-    supabase/          Client, server, middleware, env
-  types/database.ts    Hand-written DB types
-supabase/migrations/   SQL migrations
-docs/SPEC.md           This document
-```
+| `/explore` | Unified discovery feed |
+| `/waffles`, `/waffles/new`, `/waffles/[id]` | Waffles |
+| `/auctions`, `/auctions/new`, `/auctions/[id]` | Auctions |
+| `/auctions/[id]/lots/new` | Add lot to auction |
+| `/sales`, `/sales/new`, `/sales/[id]` | Direct sales |
+| `/messages`, `/messages/[userId]` | Direct messages |
+| `/flags/new`, `/flags/[id]` | Flagging |
+| `/admin/verifications` | Member verification queue |
+| `/admin/posts` | Board post moderation |
+| `/admin/listings` | Listing moderation |
 
 ---
 
-## 11. Implementation Status
+## 10. Implementation Status
 
-| Feature | Schema | UI | Notes |
-|---------|--------|-----|-------|
-| Auth (signup/login/logout) | ✅ | ✅ | |
-| Onboarding | ✅ | ✅ | |
-| Manual verification | ✅ | ✅ | Approval + rejection emails; 30-day reapply cooldown |
-| Public profiles | ✅ | ✅ | |
-| Settings | ✅ | ✅ | |
-| Community board | ✅ | ✅ | Listing linking via dropdown; "Post to board" on listing pages |
-| Admin post moderation | ✅ | ✅ | Pause (author-fixable) or remove; /admin/posts page |
-| Explore | ✅ | ✅ | Unified feed: board + waffles + auctions + sales |
-| Waffles | ✅ | ✅ | Create, claim spots, draw, AMOE |
-| Auctions | ✅ | ✅ | Multi-lot, bidding, auto-extend; realtime bid updates |
-| Direct sales | ✅ | ✅ | Create, claim, confirm; first-click-wins |
-| Flagging | ✅ | ✅ | Create, dispute, resolve; public visibility |
-| Image uploads | ✅ | ✅ | Supabase Storage; inline preview |
-| Content policy enforcement | Partial | 🔲 | Signature constraints in DB; no admin takedown for listings yet |
-
-**Legend:** ✅ Done · 🔲 Not started · Partial = schema/hooks only
-
----
-
-## 12. Suggested Build Order (remaining v1)
-
-1. **Waffles** — highest community pull; proves off-platform payment + verifiable draw
-2. **Direct sales** — simplest transaction type; pairs with board For Sale promos
-3. **Auctions** — most complex; bidding realtime, close rules, lot management
-4. **Board listing links** — wire promo posts to live listing records
-5. **Explore** — unified discovery feed
-6. **Flagging UI** — dispute flow on completed transactions
-7. **Image uploads** — listing photos via Supabase Storage
+| Feature | Status | Notes |
+|---------|--------|-------|
+| Auth | ✅ | |
+| Onboarding + verification | ✅ | |
+| Rejection emails + 30-day cooldown | ✅ | |
+| Profiles + settings | ✅ | |
+| Community board | ✅ | |
+| Board listing links | ✅ | Dropdown on create; "Post to board" on listing pages |
+| Admin: member verification | ✅ | |
+| Admin: post moderation | ✅ | Pause/remove/reactivate |
+| Admin: listing moderation | ✅ | Pause/remove/reactivate for all three types |
+| Explore | ✅ | Unified feed |
+| Waffles | ✅ | Create, publish, claim, draw, AMOE |
+| Auctions | ✅ | Multi-lot, bidding, auto-extend |
+| Realtime auction bids | ✅ | Supabase Realtime on `auction_lots` |
+| Hidden reserve + matching | ✅ | `reserve_not_met` status; top-bidder offer UI |
+| Direct sales | ✅ | First-click-wins |
+| Direct messages | ✅ | Text + images; realtime; unread badge |
+| Category filtering | ✅ | Comics, Toys, Trading Cards, Sports Cards |
+| Image uploads | ✅ | `listing-images` and `dm-images` buckets |
+| Flagging / reputation | ✅ | |
+| Token economy | 🔲 | Under discussion for v2 |
 
 ---
 
-## 13. Success Metrics (v1)
+## 11. Open Questions
 
-Qualitative targets for initial launch with a single community:
-
-- Admin can verify 10+ members without manual DB edits
-- One waffle runs end-to-end (claim → pay → draw → result shared)
-- One auction completes with multiple lots and off-platform settlement
-- Board has daily posts mixing discussion and listing promos
-- At least one flag/dispute resolved transparently
-
----
-
-## 14. Open Questions
-
-- **Buyer claim model for direct sales:** First click wins vs seller approves buyer?
-- **Bid retraction:** Allowed before lot closes?
-- **Reserve price visibility:** Hidden from bidders or disclosed?
-- **Admin moderation:** Beyond verification — who can remove posts/listings?
-- **Email on rejection:** Send email when admin rejects, or in-app only?
-- **Category taxonomy:** Comics-only tags now or generic collectibles from start?
-- **Realtime:** Supabase Realtime for live auction bids in v1 or polling first?
+| Question | Status |
+|----------|--------|
+| Bid retraction | Decided: No. Users work it out with host via DMs. |
+| Reserve price visibility | Decided: Hidden. Top bidder offered match after close. |
+| Admin moderation of content | Decided: Posts and listings (pause/remove/reactivate). |
+| Email on rejection | Decided: Yes, nodemailer email with reason + reapply date. |
+| Category taxonomy | Decided: Comics, Toys, Trading Cards, Sports Cards. Add more as needed. |
+| Realtime for bids | Decided: Supabase Realtime on `auction_lots`. |
+| Sales: first-click vs. seller-picks | Decided: First click wins. |
+| Waffle/platform donations | Decided: Off-platform only. |
+| Token economy | **Open** — active discussion. |
+| Hosting (Vercel vs. self-hosted) | **Open** — leaning self-hosted. |
 
 ---
 
-## 15. Legal & Compliance Notes
+## 12. Legal & Compliance Notes
 
 - Waffles use **donation language** and include **AMOE** free entry path
-- Platform does **not** process payments in v1 — reduces money-transmitter exposure
+- Platform does **not** process payments in v1
 - Users responsible for compliance with local raffle/lottery laws
 - Signature verification fields support authentication claims but do not guarantee authenticity
-- Content policy and prohibited items enforcement still needed before public launch
+- Content policy enforcement: admins can pause/remove listings and posts
 
 ---
 
-*This spec reflects the codebase and product decisions as of the initial GitHub push. Update this document as features ship.*
+*Last updated: June 2025, v0.4*

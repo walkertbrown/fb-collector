@@ -77,6 +77,7 @@ export interface Database {
           rejection_reason: string | null;
           rejected_at: string | null;
           is_admin: boolean;
+          token_balance: number;
           created_at: string;
           updated_at: string;
         };
@@ -99,6 +100,7 @@ export interface Database {
           rejection_reason?: string | null;
           rejected_at?: string | null;
           is_admin?: boolean;
+          token_balance?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -121,6 +123,7 @@ export interface Database {
           rejection_reason?: string | null;
           rejected_at?: string | null;
           is_admin?: boolean;
+          token_balance?: number;
           created_at?: string;
           updated_at?: string;
         };
@@ -567,6 +570,66 @@ export interface Database {
         };
         Relationships: [];
       };
+      donations: {
+        Row: {
+          id: string;
+          amount: number;
+          donor_name: string | null;
+          note: string | null;
+          anonymous: boolean;
+          email_message_id: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          amount: number;
+          donor_name?: string | null;
+          note?: string | null;
+          anonymous?: boolean;
+          email_message_id?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          amount?: number;
+          donor_name?: string | null;
+          note?: string | null;
+          anonymous?: boolean;
+          email_message_id?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      token_transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          amount: number;
+          reason: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          amount: number;
+          reason: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          amount?: number;
+          reason?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      token_queue_state: {
+        Row: { id: number; grants_issued: number };
+        Insert: { id?: number; grants_issued?: number };
+        Update: { id?: number; grants_issued?: number };
+        Relationships: [];
+      };
       flags: {
         Row: {
           id: string;
@@ -616,6 +679,10 @@ export interface Database {
         Args: { p_waffle_id: string };
         Returns: undefined;
       };
+      grant_tokens: {
+        Args: { p_user_id: string; p_amount: number; p_reason: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       post_type: PostType;
@@ -641,3 +708,5 @@ export type Waffle = Database["public"]["Tables"]["waffles"]["Row"];
 export type Auction = Database["public"]["Tables"]["auctions"]["Row"];
 export type Sale = Database["public"]["Tables"]["sales"]["Row"];
 export type Flag = Database["public"]["Tables"]["flags"]["Row"];
+export type Donation = Database["public"]["Tables"]["donations"]["Row"];
+export type TokenTransaction = Database["public"]["Tables"]["token_transactions"]["Row"];
